@@ -53,6 +53,10 @@ ast_node_t* parse_statement (token_stream_t* stream) {
         return parse_if_statement (stream);
     }
 
+    if (is_op (tok, OP_WHILE)) {
+        return parse_while_statement (stream);
+    }
+
     if (is_op (tok, OP_LBRACE)) {
         return parse_block (stream);
     }
@@ -91,6 +95,20 @@ ast_node_t* parse_if_statement (token_stream_t* stream) {
     }
 
     return if_node;
+}
+
+ast_node_t* parse_while_statement (token_stream_t* stream) {
+    expect_op (stream, OP_WHILE);
+
+    ast_node_t* while_node = ast_make_node (AST_WHILE);
+
+    expect_op (stream, OP_LPAREN);
+    ast_add_child (while_node, parse_expression (stream));
+    expect_op (stream, OP_RPAREN);
+
+    ast_add_child (while_node, parse_block (stream));
+
+    return while_node;
 }
 
 ast_node_t* parse_block (token_stream_t* stream) {

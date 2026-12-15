@@ -19,3 +19,7 @@ chem_huge_code_if (x + 3) navoz
 zavoz
 
 babushka plusminus 42;
+
+kruti_poka_ne_ustanesh_baraban (x - 1) navoz
+    x plusminus x - 1;
+zavoz

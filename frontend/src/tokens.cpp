@@ -173,6 +173,11 @@ token_t read_variable (const char* source, int* position, token_stream_t* stream
 
     if (has_chem_prefix && has_if_suffix) return make_operation (OP_IF, start);
 
+    int has_kruti_prefix = (strncmp (name, "kruti_", 6) == 0);\
+    int has_baraban_suffix = (len >= 13) && (strcmp (name + len - 8, "_baraban") == 0);
+
+    if (has_kruti_prefix && has_baraban_suffix) return make_operation (OP_WHILE, start);
+
     int index = variable_lookup (stream, name);
     if (index < 0) index = variable_add (stream, name);
 
@@ -241,6 +246,7 @@ const char* op_name (op_t op) {
         case OP_EOF:    return "EOF";
         case OP_IF:     return "chem_..._if";
         case OP_ELSE:   return "else";
+        case OP_WHILE:  return "kruti_..._baraban";
         default:        return "?";
     }
 }

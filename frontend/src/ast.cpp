@@ -193,6 +193,11 @@ void ast_dump_node (const ast_node_t* node, const token_stream_t* stream,
             shape = "box";
             color = "\"#e4e4e4\"";
             break;
+        case AST_WHILE:
+            type_str = "while";
+            shape = "ellipse";
+            color = "\"#d4e842\"";
+            break;
         default: break;
     }
 

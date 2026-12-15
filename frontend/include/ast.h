@@ -6,9 +6,7 @@
 enum ast_node_type_t {
     AST_PROGRAM,
     AST_IF,
-    AST_OP_ELSE_IF,
-    AST_OP_IF,
-    AST_OP_ELSE,
+    AST_WHILE,
     AST_BLOCK,
     AST_ASSIGN,
     AST_NUM,

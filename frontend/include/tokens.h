@@ -32,7 +32,8 @@ enum op_t {
     OP_RBRACE,
     OP_EOF,
     OP_IF,
-    OP_ELSE
+    OP_ELSE,
+    OP_WHILE
 };
 
 struct variable_t {
