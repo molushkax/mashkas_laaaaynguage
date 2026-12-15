@@ -78,9 +78,16 @@ ast_node_t* parse_if_statement (token_stream_t* stream) {
 
     ast_add_child (if_node, parse_block (stream));
 
-    if (is_op (peek (stream) , OP_ELSE)) {
+    if (is_op (peek (stream), OP_ELSE)) {
         consume (stream);
-        ast_add_child (if_node, parse_block (stream));
+
+        if (is_op (peek (stream), OP_IF)) {
+            ast_add_child (if_node, parse_if_statement (stream));
+        }
+
+        else {
+            ast_add_child (if_node, parse_block (stream));
+        }
     }
 
     return if_node;
@@ -113,7 +120,7 @@ ast_node_t* parse_assignment_statement (token_stream_t* stream) {
     ast_node_t* expr_node = parse_expression (stream);
     expect_op (stream, OP_SEMI);
 
-    return ast_make_binary_operation (OP_ASSIGN, var_node, expr_node);
+    return ast_make_assignment (var_node, expr_node);
 }
 
 ast_node_t* parse_expression_statement (token_stream_t* stream) {
@@ -196,7 +203,7 @@ ast_node_t* parse_atom (token_stream_t* stream) {
 
     if (is_op (tok, OP_LPAREN)) {
         consume (stream);
-        ast_node_t* expr = parse_assignment_statement (stream);
+        ast_node_t* expr = parse_expression (stream);
         if (!is_op (peek (stream), OP_RPAREN)) parser_error (stream);
         consume (stream);
         return expr;

@@ -43,27 +43,67 @@ ast_node_t* ast_make_binary_operation (op_t op, ast_node_t* left, ast_node_t* ri
 void ast_add_child (ast_node_t* parent, ast_node_t* child) {
     if (parent == NULL || child == NULL) return;
 
-    if (parent->left == NULL) {
-        parent->left = child;
+    if (parent->first_child == NULL) {
+        parent->first_child = child;
         return;
     }
 
-    ast_node_t* last_child = parent->left;
+    ast_node_t* last_child = parent->first_child;
 
-    while (last_child->right != NULL) {
-        last_child = last_child->right;
+    while (last_child->next_sibling != NULL) {
+        last_child = last_child->next_sibling;
     }
 
-    last_child->right = child;
+    last_child->next_sibling = child;
 }
 
 void ast_free (ast_node_t* node) {
     if (node == NULL) return;
 
-    ast_free (node->left);
-    ast_free (node->right);
+    ast_node_t* child = node->first_child;
+    while (child != NULL) {
+        ast_node_t* next = child->next_sibling;
+        ast_free (child);
+        child = next;
+    }
 
     free (node);
+}
+
+ast_node_t* ast_make_assignment (ast_node_t* var_node, ast_node_t* expr_node) {
+    assert (var_node != NULL);
+    assert (expr_node != NULL);
+
+    ast_node_t* node = ast_make_node (AST_ASSIGN);
+    if (node) {
+        ast_add_child (node, var_node);
+        ast_add_child (node, expr_node);
+    }
+
+    return node;
+}
+
+ast_node_t* ast_get_child (const ast_node_t* node, size_t index) {
+    if (node == NULL) return NULL;
+
+    ast_node_t* child = node->first_child;
+    while (child != NULL && index > 0) {
+        child = child->next_sibling;
+        index--;
+    }
+
+    return child;
+}
+
+size_t ast_count_children (const ast_node_t* node) {
+    if (node == NULL) return 0;
+
+    size_t count = 0;
+    for (ast_node_t* child = node->first_child; child != NULL; child = child->next_sibling) {
+        count++;
+    }
+
+    return count;
 }
 
 double ast_eval (const ast_node_t* node, token_stream_t* stream) {
@@ -74,13 +114,13 @@ double ast_eval (const ast_node_t* node, token_stream_t* stream) {
         case AST_VAR: return stream->vars[node->value.var_index].value;
         case AST_OP: {
             if (node->value.op == OP_ASSIGN) {
-                double val = ast_eval (node->right, stream);
-                stream->vars[node->left->value.var_index].value = val;
+                double val = ast_eval (node->next_sibling, stream);
+                stream->vars[node->first_child->value.var_index].value = val;
                 return val;
             }
 
-            double a = ast_eval (node->left,  stream);
-            double b = node->right ? ast_eval (node->right, stream) : 0;
+            double a = ast_eval (node->first_child,  stream);
+            double b = node->next_sibling ? ast_eval (node->next_sibling, stream) : 0;
 
             switch (node->value.op) {
                 case OP_ADD: return a + b;
@@ -160,15 +200,10 @@ void ast_dump_node (const ast_node_t* node, const token_stream_t* stream,
              "    n%zu [shape=%s, label=\"{type: %s | val: %s}\", style=filled, fillcolor=%s];\n",
              my_id, shape, type_str, val_str, color);
 
-    if (node->left) {
-        size_t lid = *id;
-        fprintf (out, "    n%zu -> n%zu;\n", my_id, lid);
-        ast_dump_node (node->left, stream, out, id);
-    }
-    if (node->right) {
-        size_t rid = *id;
-        fprintf (out, "    n%zu -> n%zu;\n", my_id, rid);
-        ast_dump_node (node->right, stream, out, id);
+    for (ast_node_t* child = node->first_child; child != NULL; child = child->next_sibling) {
+        size_t child_id = *id;
+        fprintf (out, "    n%zu -> n%zu;\n", my_id, child_id);
+        ast_dump_node (child, stream, out, id);
     }
 }
 
