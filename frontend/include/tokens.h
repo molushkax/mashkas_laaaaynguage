@@ -7,7 +7,7 @@
 #include <ctype.h>
 #include <assert.h>
 
-#define MAX_VAR_NAME_LEN   16
+#define MAX_VAR_NAME_LEN   64
 #define MAX_VARS           64
 #define INIT_TOKENS_CAP    64
 
@@ -26,7 +26,13 @@ enum op_t {
     OP_POW,
     OP_ASSIGN,
     OP_LPAREN,
-    OP_RPAREN
+    OP_RPAREN,
+    OP_SEMI,
+    OP_LBRACE,
+    OP_RBRACE,
+    OP_EOF,
+    OP_IF,
+    OP_ELSE
 };
 
 struct variable_t {
@@ -38,7 +44,7 @@ struct token_t {
     token_type_t type;
     union {
         double num;
-        int    var_idx;
+        int    var_index;
         op_t   op;
     } value;
     int start;
@@ -54,26 +60,39 @@ struct token_stream_t {
     size_t     var_count;
 };
 
+struct keyword_entry_t {
+    const char* name;
+    op_t operation;
+};
+
+const keyword_entry_t keywords[] = {
+    {"else", OP_ELSE},
+    {"plusminus", OP_ASSIGN},
+    {"navoz", OP_LBRACE},
+    {"zavoz", OP_RBRACE}
+};
+
+const int N_KEYWORDS = sizeof (keywords) / sizeof (keywords[0]);
+
 void        token_stream_init  (token_stream_t* stream);
 void        token_stream_push  (token_stream_t* stream, token_t tok);
 void        token_stream_free  (token_stream_t* stream);
 
 int variable_lookup (token_stream_t* stream, const char* name);
-int variable_add (token_stream_t* stream, const char* name);
-void lexer_error (const char* source, int position);
+int variable_add    (token_stream_t* stream, const char* name);
+void lexer_error    (const char* source, int position);
 
-token_t make_number (double val, int position);
-token_t make_variable (int var_idx, int position);
+token_t make_number    (double val, int position);
+token_t make_variable  (int var_idx, int position);
 token_t make_operation (op_t op, int position);
-token_t make_eof (int position);
+token_t make_eof       (int position);
 
-void skip_whitespace (const char* source, int* position);
-token_t read_number (const char* source, int* position);
+void skip_whitespace  (const char* source, int* position);
+token_t read_number   (const char* source, int* position);
 token_t read_variable (const char* source, int* position, token_stream_t* stream);
-token_t read_symbol (const char* source, int* position);
+token_t read_symbol   (const char* source, int* position);
 
 void        tokenize           (const char* source, token_stream_t* stream);
-
 const char* op_name            (op_t op);
 void        token_stream_dump  (const token_stream_t* stream, FILE* out);
 

@@ -53,13 +53,13 @@ int variable_add (token_stream_t* stream, const char* name) {
         abort ();
     }
 
-    int idx = (int)stream->var_count++;
+    int index = (int)stream->var_count++;
 
-    strncpy (stream->vars[idx].name, name, MAX_VAR_NAME_LEN - 1);
-    stream->vars[idx].name[MAX_VAR_NAME_LEN - 1] = '\0';
-    stream->vars[idx].value = 0;
+    strncpy (stream->vars[index].name, name, MAX_VAR_NAME_LEN - 1);
+    stream->vars[index].name[MAX_VAR_NAME_LEN - 1] = '\0';
+    stream->vars[index].value = 0;
 
-    return idx;
+    return index;
 }
 
 void lexer_error (const char* source, int position) {
@@ -80,11 +80,11 @@ token_t make_number (double val, int position) {
     return tok;
 }
 
-token_t make_variable (int var_idx, int position) {
+token_t make_variable (int var_index, int position) {
     token_t tok = {};
 
     tok.type = TOK_VAR;
-    tok.value.var_idx = var_idx;
+    tok.value.var_index = var_index;
     tok.start = position;
 
     return tok;
@@ -162,10 +162,21 @@ token_t read_variable (const char* source, int* position, token_stream_t* stream
     memcpy (name, source + start, len);
     name[len] = '\0';
 
-    int idx = variable_lookup (stream, name);
-    if (idx < 0) idx = variable_add (stream, name);
+    for (int i = 0; i < N_KEYWORDS; i++) {
+        if (strcmp (name, keywords[i].name) == 0) {
+            return make_operation (keywords[i].operation, start);
+        }
+    }
 
-    return make_variable (idx, start);
+    int has_chem_prefix = (strncmp (name, "chem_", 5) == 0);
+    int has_if_suffix   = (len >= 8) && (strcmp (name + len - 3, "_if") == 0);
+
+    if (has_chem_prefix && has_if_suffix) return make_operation (OP_IF, start);
+
+    int index = variable_lookup (stream, name);
+    if (index < 0) index = variable_add (stream, name);
+
+    return make_variable (index, start);
 }
 
 token_t read_symbol (const char* source, int* position) {
@@ -184,6 +195,7 @@ token_t read_symbol (const char* source, int* position) {
         case '=': return make_operation (OP_ASSIGN, start);
         case '(': return make_operation (OP_LPAREN, start);
         case ')': return make_operation (OP_RPAREN, start);
+        case ';': return make_operation (OP_SEMI,   start);
         default:  break;
     }
 
@@ -202,7 +214,7 @@ void tokenize (const char* source, token_stream_t* stream) {
         int c = (unsigned char)source[position];
         token_t tok;
 
-        if (isdigit (c))       tok = read_number   (source, &position);
+        if      (isdigit (c))  tok = read_number   (source, &position);
         else if (isalpha (c))  tok = read_variable (source, &position, stream);
         else                   tok = read_symbol   (source, &position);
 
@@ -220,9 +232,15 @@ const char* op_name (op_t op) {
         case OP_MUL:    return "*";
         case OP_DIV:    return "/";
         case OP_POW:    return "^";
-        case OP_ASSIGN: return "=";
+        case OP_ASSIGN: return "plusminus";
         case OP_LPAREN: return "(";
         case OP_RPAREN: return ")";
+        case OP_SEMI:   return ";";
+        case OP_LBRACE: return "navoz";
+        case OP_RBRACE: return "zavoz";
+        case OP_EOF:    return "EOF";
+        case OP_IF:     return "chem_..._if";
+        case OP_ELSE:   return "else";
         default:        return "?";
     }
 }
@@ -241,7 +259,7 @@ void token_stream_dump (const token_stream_t* stream, FILE* out) {
                 fprintf (out, "NUM %lg\n", tok.value.num);
                 break;
             case TOK_VAR:
-                fprintf (out, "VAR %s\n", stream->vars[tok.value.var_idx].name);
+                fprintf (out, "VAR %s\n", stream->vars[tok.value.var_index].name);
                 break;
             case TOK_OP:
                 fprintf (out, "OP  %s\n", op_name (tok.value.op));

@@ -1,0 +1,23 @@
+grammar ::= statement_list EOF
+statement_list ::= statement*
+
+statement ::= if_statement | block | assignment_statement | expression_statement
+
+if_statement ::= chem_if_word '(' expression ')' block ( 'else' block )?
+chem_if_word ::= 'chem_' ( letter | digit | '_' )* '_if'
+
+block ::= 'navoz' statement_list 'zavoz'
+
+assignment_statement ::= identifier 'plusminus' expression ';'
+expression_statement ::= expression ';'
+
+expression ::= term ( ( '+' | '-' ) term )*
+term ::= unary_expression ( ( '*' | '/' ) unary_expression )*
+unary_expression ::= '-' unary_expression | '+' unary_expression | power_expression
+power_expression ::= primary_expression ( '^' unary_expression )?
+primary_expression ::= number | identifier | '(' expression ')'
+
+identifier ::= ( letter | '_' ) ( letter | digit | '_' )*
+number ::= digit+ ( '.' digit+ )?
+letter ::= 'A'-'Z' | 'a'-'z'
+digit  ::= '0'-'9'

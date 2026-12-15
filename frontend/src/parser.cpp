@@ -1,25 +1,21 @@
 #include "../include/parser.h"
 
-/*
-    Grammar    ::= Assignment EOF
-    Assignment ::= Expression ( '=' Assignment )?
-    Expression ::= Term ( ('+' | '-') Term )*
-    Term       ::= Unary ( ('*' | '/') Unary )*
-    Unary      ::= '-' Unary | '+' Unary | Power
-    Power      ::= Atom ( '^' Unary )?
-    Atom       ::= '(' Assignment ')' | Number | Variable
-*/
-
 token_t peek (const token_stream_t* stream) {
+    assert (stream != NULL);
+
     if (stream->pos >= stream->size) return stream->data[stream->size - 1];
     return stream->data[stream->pos];
 }
 
 token_t consume (token_stream_t* stream) {
+    assert (stream != NULL);
+
     return stream->data[stream->pos++];
 }
 
 void parser_error (const token_stream_t* stream) {
+    assert (stream != NULL);
+
     token_t tok = peek (stream);
     printf ("Parse Error, stupid programmer you get token at pos %d\n", tok.start);
     abort ();
@@ -29,52 +25,146 @@ int is_op (token_t tok, op_t op) {
     return tok.type == TOK_OP && tok.value.op == op;
 }
 
-ast_node_t* parse_assignment (token_stream_t* stream) {
-    ast_node_t* left = parse_expression (stream);
+void expect_op (token_stream_t* stream, op_t op) {
+    assert (stream != NULL);
 
-    if (is_op (peek (stream), OP_ASSIGN)) {
-        if (left->type != AST_VAR) parser_error (stream);
-        consume (stream);
-        ast_node_t* right = parse_assignment (stream);
-        return ast_make_op (OP_ASSIGN, left, right);
+    if (!is_op (peek (stream), op)) parser_error (stream);
+    consume (stream);
+}
+
+ast_node_t* parse_program (token_stream_t* stream) {
+    assert (stream != NULL);
+
+    ast_node_t* program_node = ast_make_node (AST_PROGRAM);
+
+    while (peek (stream).type != TOK_EOF) {
+        ast_add_child (program_node, parse_statement (stream));
     }
 
-    return left;
+    return program_node;
+}
+
+ast_node_t* parse_statement (token_stream_t* stream) {
+    assert (stream != NULL);
+
+    token_t tok = peek (stream);
+
+    if (is_op (tok, OP_IF)) {
+        return parse_if_statement (stream);
+    }
+
+    if (is_op (tok, OP_LBRACE)) {
+        return parse_block (stream);
+    }
+
+    if (tok.type == TOK_VAR && stream->pos + 1 < stream->size) {
+        token_t next_tok = stream->data[stream->pos + 1];
+        if (is_op (next_tok, OP_ASSIGN)) {
+            return parse_assignment_statement (stream);
+        }
+    }
+
+    return parse_expression_statement (stream);
+}
+
+ast_node_t* parse_if_statement (token_stream_t* stream) {
+    expect_op (stream, OP_IF);
+
+    ast_node_t* if_node = ast_make_node (AST_IF);
+
+    expect_op (stream, OP_LPAREN);
+    ast_add_child (if_node, parse_expression (stream));
+    expect_op (stream, OP_RPAREN);
+
+    ast_add_child (if_node, parse_block (stream));
+
+    if (is_op (peek (stream) , OP_ELSE)) {
+        consume (stream);
+        ast_add_child (if_node, parse_block (stream));
+    }
+
+    return if_node;
+}
+
+ast_node_t* parse_block (token_stream_t* stream) {
+    assert (stream != NULL);
+
+    expect_op (stream, OP_LBRACE);
+
+    ast_node_t* block_node = ast_make_node (AST_BLOCK);
+
+    while (peek (stream).type != TOK_EOF && !is_op (peek (stream), OP_RBRACE)) {
+        ast_add_child (block_node, parse_statement (stream));
+    }
+
+    expect_op (stream, OP_RBRACE);
+    return block_node;
+}
+
+ast_node_t* parse_assignment_statement (token_stream_t* stream) {
+    assert (stream != NULL);
+
+    token_t var_tok = consume (stream);
+    if (var_tok.type != TOK_VAR) parser_error (stream);
+
+    ast_node_t* var_node = ast_make_var (var_tok.value.var_index);
+
+    expect_op (stream, OP_ASSIGN);
+    ast_node_t* expr_node = parse_expression (stream);
+    expect_op (stream, OP_SEMI);
+
+    return ast_make_binary_operation (OP_ASSIGN, var_node, expr_node);
+}
+
+ast_node_t* parse_expression_statement (token_stream_t* stream) {
+    assert (stream != NULL);
+
+    ast_node_t* stmt_node = ast_make_node (AST_EXPR_STATEMENT);
+    ast_add_child (stmt_node, parse_expression (stream));
+    expect_op (stream, OP_SEMI);
+
+    return stmt_node;
 }
 
 ast_node_t* parse_expression (token_stream_t* stream) {
+    assert (stream != NULL);
+
     ast_node_t* left = parse_term (stream);
 
     while (peek (stream).type == TOK_OP &&
            (peek (stream).value.op == OP_ADD || peek (stream).value.op == OP_SUB)) {
         op_t op = consume (stream).value.op;
         ast_node_t* right = parse_term (stream);
-        left = ast_make_op (op, left, right);
+        left = ast_make_binary_operation (op, left, right);
     }
 
     return left;
 }
 
 ast_node_t* parse_term (token_stream_t* stream) {
+    assert (stream != NULL);
+
     ast_node_t* left = parse_unary (stream);
 
     while (peek (stream).type == TOK_OP &&
            (peek (stream).value.op == OP_MUL || peek (stream).value.op == OP_DIV)) {
         op_t op = consume (stream).value.op;
         ast_node_t* right = parse_unary (stream);
-        left = ast_make_op (op, left, right);
+        left = ast_make_binary_operation (op, left, right);
     }
 
     return left;
 }
 
 ast_node_t* parse_unary (token_stream_t* stream) {
+    assert (stream != NULL);
+
     token_t tok = peek (stream);
 
     if (is_op (tok, OP_SUB)) {
         consume (stream);
         ast_node_t* arg = parse_unary (stream);
-        return ast_make_op (OP_SUB, ast_make_num (0), arg);
+        return ast_make_binary_operation (OP_SUB, ast_make_num (0), arg);
     }
 
     if (is_op (tok, OP_ADD)) {
@@ -86,23 +176,27 @@ ast_node_t* parse_unary (token_stream_t* stream) {
 }
 
 ast_node_t* parse_power (token_stream_t* stream) {
+    assert (stream != NULL);
+
     ast_node_t* left = parse_atom (stream);
 
     if (is_op (peek (stream), OP_POW)) {
         consume (stream);
         ast_node_t* right = parse_unary (stream);
-        return ast_make_op (OP_POW, left, right);
+        return ast_make_binary_operation (OP_POW, left, right);
     }
 
     return left;
 }
 
 ast_node_t* parse_atom (token_stream_t* stream) {
+    assert (stream != NULL);
+
     token_t tok = peek (stream);
 
     if (is_op (tok, OP_LPAREN)) {
         consume (stream);
-        ast_node_t* expr = parse_assignment (stream);
+        ast_node_t* expr = parse_assignment_statement (stream);
         if (!is_op (peek (stream), OP_RPAREN)) parser_error (stream);
         consume (stream);
         return expr;
@@ -115,15 +209,11 @@ ast_node_t* parse_atom (token_stream_t* stream) {
 
     if (tok.type == TOK_VAR) {
         consume (stream);
-        return ast_make_var (tok.value.var_idx);
+        return ast_make_var (tok.value.var_index);
     }
 
     parser_error (stream);
     return NULL;
 }
 
-ast_node_t* parse_program (token_stream_t* stream) {
-    ast_node_t* root = parse_assignment (stream);
-    if (peek (stream).type != TOK_EOF) parser_error (stream);
-    return root;
-}
+

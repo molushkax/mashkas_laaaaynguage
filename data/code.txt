@@ -1,1 +1,13 @@
-x = 3 + 67 * 52
+x plusminus 5;
+chem_crashe_kod_segfault_segfault_if (x - 5) navoz
+    x plusminus x + 1;
+    chem_gushche_les_if (x ^ 2) navoz
+        y plusminus 10;
+    zavoz
+    else navoz
+        y plusminus 20;
+    zavoz
+zavoz
+else navoz
+    x plusminus 0;
+zavoz

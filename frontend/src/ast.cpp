@@ -1,36 +1,68 @@
 #include "../include/ast.h"
 #include <math.h>
 
+ast_node_t* ast_make_node (ast_node_type_t type) {
+    ast_node_t* node = (ast_node_t*)calloc (1, sizeof (ast_node_t));
+    if (node == NULL) return NULL;
+    node->type = type;
+    return node;
+}
+
 ast_node_t* ast_make_num (double val) {
-    ast_node_t* n = (ast_node_t*)calloc (1, sizeof (ast_node_t));
-    if (n == NULL) return NULL;
-    n->type = AST_NUM;
-    n->value.num = val;
-    return n;
+    ast_node_t* node = ast_make_node (AST_NUM);
+    if (node) node->value.num = val;
+    return node;
 }
 
-ast_node_t* ast_make_var (int var_idx) {
-    ast_node_t* n = (ast_node_t*)calloc (1, sizeof (ast_node_t));
-    if (n == NULL) return NULL;
-    n->type = AST_VAR;
-    n->value.var_idx = var_idx;
-    return n;
+ast_node_t* ast_make_var (int var_index) {
+    ast_node_t* node = ast_make_node (AST_VAR);
+    if (node) node->value.var_index = var_index;
+    return node;
 }
 
-ast_node_t* ast_make_op (op_t op, ast_node_t* left, ast_node_t* right) {
-    ast_node_t* n = (ast_node_t*)calloc (1, sizeof (ast_node_t));
-    if (n == NULL) { ast_free (left); ast_free (right); return NULL; }
-    n->type = AST_OP;
-    n->value.op = op;
-    n->left = left;
-    n->right = right;
-    return n;
+ast_node_t* ast_make_op (op_t op) {
+    ast_node_t* node = ast_make_node (AST_OP);
+    if (node) node->value.op = op;
+    return node;
+}
+
+ast_node_t* ast_make_binary_operation (op_t op, ast_node_t* left, ast_node_t* right) {
+    assert (left != NULL);
+    assert (right != NULL);
+
+    ast_node_t* node = ast_make_op (op);
+
+    if (node) {
+        ast_add_child (node, left);
+        ast_add_child (node, right);
+    }
+
+    return node;
+}
+
+void ast_add_child (ast_node_t* parent, ast_node_t* child) {
+    if (parent == NULL || child == NULL) return;
+
+    if (parent->left == NULL) {
+        parent->left = child;
+        return;
+    }
+
+    ast_node_t* last_child = parent->left;
+
+    while (last_child->right != NULL) {
+        last_child = last_child->right;
+    }
+
+    last_child->right = child;
 }
 
 void ast_free (ast_node_t* node) {
     if (node == NULL) return;
+
     ast_free (node->left);
     ast_free (node->right);
+
     free (node);
 }
 
@@ -39,11 +71,11 @@ double ast_eval (const ast_node_t* node, token_stream_t* stream) {
 
     switch (node->type) {
         case AST_NUM: return node->value.num;
-        case AST_VAR: return stream->vars[node->value.var_idx].value;
+        case AST_VAR: return stream->vars[node->value.var_index].value;
         case AST_OP: {
             if (node->value.op == OP_ASSIGN) {
                 double val = ast_eval (node->right, stream);
-                stream->vars[node->left->value.var_idx].value = val;
+                stream->vars[node->left->value.var_index].value = val;
                 return val;
             }
 
@@ -74,6 +106,29 @@ void ast_dump_node (const ast_node_t* node, const token_stream_t* stream,
     const char* color = "white";
 
     switch (node->type) {
+        case AST_PROGRAM:
+            type_str = "program";
+            shape = "circle";
+            color = "\"#4ee4e4\"";
+            break;
+
+        case AST_IF:
+            type_str = "if";
+            shape = "ellipse";
+            color = "\"#d4e842\"";
+            break;
+
+        case AST_BLOCK:
+            type_str = "block";
+            shape = "box";
+            color = "\"#e4e4e4\"";
+            break;
+
+        case AST_ASSIGN:
+            type_str = "assign";
+            shape = "circle";
+            color = "\"#d4e842\"";
+            break;
         case AST_NUM:
             type_str = "NUM";
             snprintf (val_str, sizeof (val_str), "%lg", node->value.num);
@@ -83,7 +138,7 @@ void ast_dump_node (const ast_node_t* node, const token_stream_t* stream,
         case AST_VAR:
             type_str = "VAR";
             snprintf (val_str, sizeof (val_str), "%s",
-                      stream->vars[node->value.var_idx].name);
+                      stream->vars[node->value.var_index].name);
             shape = "circle";
             color = "\"#ed81bc\"";
             break;
@@ -92,6 +147,11 @@ void ast_dump_node (const ast_node_t* node, const token_stream_t* stream,
             snprintf (val_str, sizeof (val_str), "%s", op_name (node->value.op));
             shape = "triangle";
             color = "\"#81b5ed\"";
+            break;
+        case AST_EXPR_STATEMENT:
+            type_str = "expression";
+            shape = "box";
+            color = "\"#e4e4e4\"";
             break;
         default: break;
     }
