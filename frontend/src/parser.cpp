@@ -49,12 +49,20 @@ ast_node_t* parse_statement (token_stream_t* stream) {
 
     token_t tok = peek (stream);
 
+    if (tok.type == TOK_FUNC_DECL) {
+        return parse_function_declaration (stream);
+    }
+
     if (is_op (tok, OP_IF)) {
         return parse_if_statement (stream);
     }
 
     if (is_op (tok, OP_WHILE)) {
         return parse_while_statement (stream);
+    }
+
+    if (is_op (tok, OP_RETURN)) {
+        return parse_return_statement (stream);
     }
 
     if (is_op (tok, OP_LBRACE)) {
@@ -109,6 +117,49 @@ ast_node_t* parse_while_statement (token_stream_t* stream) {
     ast_add_child (while_node, parse_block (stream));
 
     return while_node;
+}
+
+ast_node_t* parse_function_declaration (token_stream_t* stream) {
+    assert (stream != NULL);
+
+    token_t func_tok = consume (stream);
+
+    ast_node_t* func_node = ast_make_node (AST_FUNCTION);
+    func_node->value.var_index = func_tok.value.var_index;
+
+    expect_op (stream, OP_LPAREN);
+
+    while (!is_op (peek (stream), OP_RPAREN)) {
+        token_t param_tok = consume (stream);
+        if (param_tok.type != TOK_VAR) parser_error (stream);
+
+        ast_node_t* param_node = ast_make_node (AST_PARAM);
+        param_node->value.var_index = param_tok.value.var_index;
+        ast_add_child (func_node, param_node);
+
+        if (is_op (peek (stream), OP_COMMA)) {
+            consume (stream);
+        }
+
+        else break;
+    }
+
+    expect_op (stream, OP_RPAREN);
+    ast_add_child (func_node, parse_block (stream));
+
+    return func_node;
+}
+
+ast_node_t* parse_return_statement (token_stream_t* stream) {
+    assert (stream != NULL);
+
+    expect_op (stream, OP_RETURN);
+
+    ast_node_t* return_node = ast_make_node (AST_RETURN);
+    ast_add_child (return_node, parse_expression (stream));
+    expect_op (stream, OP_SEMI);
+
+    return return_node;
 }
 
 ast_node_t* parse_block (token_stream_t* stream) {
@@ -234,6 +285,27 @@ ast_node_t* parse_atom (token_stream_t* stream) {
 
     if (tok.type == TOK_VAR) {
         consume (stream);
+
+        if (is_op (peek (stream), OP_LPAREN)) {
+            consume (stream);
+
+            ast_node_t* call_node = ast_make_node (AST_CALL);
+            call_node->value.var_index = tok.value.var_index;
+
+            while (!is_op (peek (stream), OP_RPAREN)) {
+                ast_add_child (call_node, parse_expression (stream));
+
+                if (is_op (peek (stream), OP_COMMA)) {
+                    consume (stream);
+                }
+
+                else break;
+            }
+
+            expect_op (stream, OP_RPAREN);
+            return call_node;
+        }
+
         return ast_make_var (tok.value.var_index);
     }
 

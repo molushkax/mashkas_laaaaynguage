@@ -178,6 +178,29 @@ token_t read_variable (const char* source, int* position, token_stream_t* stream
 
     if (has_kruti_prefix && has_baraban_suffix) return make_operation (OP_WHILE, start);
 
+    int has_shaman_prefix = (strncmp (name, "shaman_", 7) == 0);
+    int has_vstanem_suffix = (len >= 16) && (strcmp (name + len - 8, "_vstanem") == 0);
+
+    if (has_shaman_prefix && has_vstanem_suffix) {
+        int func_name_len = len - 7 - 8;
+        if (func_name_len <= 0 || func_name_len > MAX_VAR_NAME_LEN - 1) {
+            lexer_error (source, start);
+        }
+
+        char func_name[MAX_VAR_NAME_LEN];
+        memcpy (func_name, name + 7, func_name_len);
+        func_name[func_name_len] = '\0';
+
+        int func_index = variable_lookup (stream, func_name);
+        if (func_index < 0) func_index = variable_add (stream, func_name);
+
+        token_t tok = {};
+        tok.type = TOK_FUNC_DECL;
+        tok.value.var_index = func_index;
+        tok.start = start;
+        return tok;
+    }
+
     int index = variable_lookup (stream, name);
     if (index < 0) index = variable_add (stream, name);
 
@@ -201,6 +224,7 @@ token_t read_symbol (const char* source, int* position) {
         case '(': return make_operation (OP_LPAREN, start);
         case ')': return make_operation (OP_RPAREN, start);
         case ';': return make_operation (OP_SEMI,   start);
+        case ',': return make_operation (OP_COMMA,  start);
         default:  break;
     }
 
@@ -247,6 +271,7 @@ const char* op_name (op_t op) {
         case OP_IF:     return "chem_..._if";
         case OP_ELSE:   return "else";
         case OP_WHILE:  return "kruti_..._baraban";
+        case OP_RETURN: return "otvali";
         default:        return "?";
     }
 }
@@ -272,6 +297,9 @@ void token_stream_dump (const token_stream_t* stream, FILE* out) {
                 break;
             case TOK_EOF:
                 fprintf (out, "EOF\n");
+                break;
+            case TOK_FUNC_DECL:
+                fprintf (out, "FUNC %s\n", stream->vars[tok.value.var_index].name);
                 break;
             default:
                 fprintf (out, "?\n");

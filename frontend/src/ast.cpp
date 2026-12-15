@@ -198,6 +198,34 @@ void ast_dump_node (const ast_node_t* node, const token_stream_t* stream,
             shape = "ellipse";
             color = "\"#d4e842\"";
             break;
+        case AST_FUNCTION:
+            type_str = "function";
+            snprintf (val_str, sizeof (val_str), "%s",
+                      stream->vars[node->value.var_index].name);
+            shape = "circle";
+            color = "\"#4ee44e\"";
+            break;
+
+        case AST_PARAM:
+            type_str = "param";
+            snprintf (val_str, sizeof (val_str), "%s",
+                      stream->vars[node->value.var_index].name);
+            shape = "circle";
+            color = "\"#3fc8f0\"";
+            break;
+
+        case AST_CALL:
+            type_str = "call";
+            snprintf (val_str, sizeof (val_str), "%s",
+                      stream->vars[node->value.var_index].name);
+            shape = "triangle";
+            color = "\"#3fc8f0\"";
+            break;
+        case AST_RETURN:
+            type_str = "return";
+            shape = "ellipse";
+            color = "\"#d4e842\"";
+            break;
         default: break;
     }
 

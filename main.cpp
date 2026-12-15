@@ -2,6 +2,14 @@
 #include "frontend/include/parser.h"
 #include "frontend/include/ast.h"
 
+//TODO на завтра)
+//TODO вывод print ну и название придумать
+//TODO main ... craft
+//TODO фул бэкэнд)...
+//TODO квадратку
+//TODO рекурсию, фибоначчи на ней ваще хз скок займет
+//TODO middle если вдруг остальное успею...
+
 int main () {
     FILE* in = fopen ("data/code.txt", "r");
     if (in == NULL) {
@@ -35,9 +43,6 @@ int main () {
     ast_node_t* root = parse_program (&stream);
 
     ast_dump_dot (root, &stream, "data/ast.dot");
-
-    printf ("\n--- EVAL ---\n");
-    printf ("result = %lg\n", ast_eval (root, &stream));
 
     ast_free (root);
     token_stream_free (&stream);

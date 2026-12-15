@@ -12,7 +12,11 @@ enum ast_node_type_t {
     AST_NUM,
     AST_VAR,
     AST_OP,
-    AST_EXPR_STATEMENT
+    AST_EXPR_STATEMENT,
+    AST_FUNCTION,
+    AST_PARAM,
+    AST_CALL,
+    AST_RETURN
 };
 
 struct ast_node_t {

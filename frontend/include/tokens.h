@@ -15,7 +15,8 @@ enum token_type_t {
     TOK_NUM,
     TOK_VAR,
     TOK_OP,
-    TOK_EOF
+    TOK_EOF,
+    TOK_FUNC_DECL
 };
 
 enum op_t {
@@ -33,7 +34,9 @@ enum op_t {
     OP_EOF,
     OP_IF,
     OP_ELSE,
-    OP_WHILE
+    OP_WHILE,
+    OP_COMMA,
+    OP_RETURN
 };
 
 struct variable_t {
@@ -70,7 +73,8 @@ const keyword_entry_t keywords[] = {
     {"else", OP_ELSE},
     {"plusminus", OP_ASSIGN},
     {"navoz", OP_LBRACE},
-    {"zavoz", OP_RBRACE}
+    {"zavoz", OP_RBRACE},
+    {"otvali", OP_RETURN}
 };
 
 const int N_KEYWORDS = sizeof (keywords) / sizeof (keywords[0]);

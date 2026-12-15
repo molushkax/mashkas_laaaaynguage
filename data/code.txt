@@ -20,6 +20,12 @@ zavoz
 
 babushka plusminus 42;
 
+shaman_dolbaeb_vstanem (x, babushka) navoz
+    otvali x + 1;
+zavoz
+
 kruti_poka_ne_ustanesh_baraban (x - 1) navoz
     x plusminus x - 1;
+    dolbaeb (x, 1);
 zavoz
+
