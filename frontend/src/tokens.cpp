@@ -1,0 +1,256 @@
+#include "../include/tokens.h"
+
+void token_stream_init (token_stream_t* stream) {
+    assert (stream != NULL);
+
+    stream->data = (token_t*)calloc (INIT_TOKENS_CAP, sizeof (token_t));
+    stream->size = 0;
+    stream->capacity = INIT_TOKENS_CAP;
+    stream->pos = 0;
+    stream->var_count = 0;
+}
+
+void token_stream_push (token_stream_t* stream, token_t tok) {
+    assert (stream != NULL);
+
+    if (stream->size == stream->capacity) {
+        stream->capacity *= 2;
+        stream->data = (token_t*)realloc (stream->data,
+                                          sizeof (token_t) * stream->capacity);
+    }
+
+    stream->data[stream->size++] = tok;
+}
+
+void token_stream_free (token_stream_t* stream) {
+    assert (stream != NULL);
+
+    free (stream->data);
+    stream->data = NULL;
+    stream->size = 0;
+    stream->capacity = 0;
+    stream->pos = 0;
+    stream->var_count = 0;
+}
+
+int variable_lookup (token_stream_t* stream, const char* name) {
+    assert (stream != NULL);
+    assert (name != NULL);
+
+    for (size_t i = 0; i < stream->var_count; i++) {
+        if (strcmp (stream->vars[i].name, name) == 0) return (int)i;
+    }
+
+    return -1;
+}
+
+int variable_add (token_stream_t* stream, const char* name) {
+    assert (stream != NULL);
+    assert (name != NULL);
+
+    if (stream->var_count >= MAX_VARS) {
+        printf ("Too many variables, maximum is %d\n", MAX_VARS);
+        abort ();
+    }
+
+    int idx = (int)stream->var_count++;
+
+    strncpy (stream->vars[idx].name, name, MAX_VAR_NAME_LEN - 1);
+    stream->vars[idx].name[MAX_VAR_NAME_LEN - 1] = '\0';
+    stream->vars[idx].value = 0;
+
+    return idx;
+}
+
+void lexer_error (const char* source, int position) {
+    assert (source != NULL);
+
+    printf ("Lexical Error, stupid programmer you get str[%d] = <%c>, it's unnormal\n",
+            position, source[position]);
+    abort ();
+}
+
+token_t make_number (double val, int position) {
+    token_t tok = {};
+
+    tok.type = TOK_NUM;
+    tok.value.num = val;
+    tok.start = position;
+
+    return tok;
+}
+
+token_t make_variable (int var_idx, int position) {
+    token_t tok = {};
+
+    tok.type = TOK_VAR;
+    tok.value.var_idx = var_idx;
+    tok.start = position;
+
+    return tok;
+}
+
+token_t make_operation (op_t op, int position) {
+    token_t tok = {};
+
+    tok.type = TOK_OP;
+    tok.value.op = op;
+    tok.start = position;
+
+    return tok;
+}
+
+token_t make_eof (int position) {
+    token_t tok = {};
+
+    tok.type = TOK_EOF;
+    tok.value.num = 0;
+    tok.start = position;
+
+    return tok;
+}
+
+void skip_whitespace (const char* source, int* position) {
+    assert (source != NULL);
+    assert (position != NULL);
+
+    while (source[*position] && isspace ((unsigned char)source[*position])) (*position)++;
+}
+
+token_t read_number (const char* source, int* position) {
+    assert (source != NULL);
+    assert (position != NULL);
+
+    int start = *position;
+    double val = 0;
+
+    while (isdigit ((unsigned char)source[*position])) {
+        val = val * 10 + (source[*position] - '0');
+        (*position)++;
+    }
+
+    if (source[*position] == '.') {
+        (*position)++;
+        double frac = 0;
+        double div  = 1;
+
+        while (isdigit ((unsigned char)source[*position])) {
+            frac = frac * 10 + (source[*position] - '0');
+            div *= 10;
+            (*position)++;
+        }
+
+        val += frac / div;
+    }
+
+    return make_number (val, start);
+}
+
+token_t read_variable (const char* source, int* position, token_stream_t* stream) {
+    assert (source != NULL);
+    assert (position != NULL);
+    assert (stream != NULL);
+
+    int start = *position;
+
+    while (isalnum ((unsigned char)source[*position]) || source[*position] == '_') (*position)++;
+
+    int len = *position - start;
+    if (len <= 0 || len > MAX_VAR_NAME_LEN - 1) lexer_error (source, start);
+
+    char name[MAX_VAR_NAME_LEN];
+    memcpy (name, source + start, len);
+    name[len] = '\0';
+
+    int idx = variable_lookup (stream, name);
+    if (idx < 0) idx = variable_add (stream, name);
+
+    return make_variable (idx, start);
+}
+
+token_t read_symbol (const char* source, int* position) {
+    assert (source != NULL);
+    assert (position != NULL);
+
+    int start = *position;
+    int c = (unsigned char)source[(*position)++];
+
+    switch (c) {
+        case '+': return make_operation (OP_ADD,    start);
+        case '-': return make_operation (OP_SUB,    start);
+        case '*': return make_operation (OP_MUL,    start);
+        case '/': return make_operation (OP_DIV,    start);
+        case '^': return make_operation (OP_POW,    start);
+        case '=': return make_operation (OP_ASSIGN, start);
+        case '(': return make_operation (OP_LPAREN, start);
+        case ')': return make_operation (OP_RPAREN, start);
+        default:  break;
+    }
+
+    lexer_error (source, start);
+    return make_eof (start);
+}
+
+void tokenize (const char* source, token_stream_t* stream) {
+    assert (source != NULL);
+    assert (stream != NULL);
+
+    int position = 0;
+    skip_whitespace (source, &position);
+
+    while (source[position] != '\0') {
+        int c = (unsigned char)source[position];
+        token_t tok;
+
+        if (isdigit (c))       tok = read_number   (source, &position);
+        else if (isalpha (c))  tok = read_variable (source, &position, stream);
+        else                   tok = read_symbol   (source, &position);
+
+        token_stream_push (stream, tok);
+        skip_whitespace (source, &position);
+    }
+
+    token_stream_push (stream, make_eof (position));
+}
+
+const char* op_name (op_t op) {
+    switch (op) {
+        case OP_ADD:    return "+";
+        case OP_SUB:    return "-";
+        case OP_MUL:    return "*";
+        case OP_DIV:    return "/";
+        case OP_POW:    return "^";
+        case OP_ASSIGN: return "=";
+        case OP_LPAREN: return "(";
+        case OP_RPAREN: return ")";
+        default:        return "?";
+    }
+}
+
+void token_stream_dump (const token_stream_t* stream, FILE* out) {
+    assert (stream != NULL);
+    assert (out != NULL);
+
+    for (size_t i = 0; i < stream->size; i++) {
+        token_t tok = stream->data[i];
+
+        fprintf (out, "[%zu] ", i);
+
+        switch (tok.type) {
+            case TOK_NUM:
+                fprintf (out, "NUM %lg\n", tok.value.num);
+                break;
+            case TOK_VAR:
+                fprintf (out, "VAR %s\n", stream->vars[tok.value.var_idx].name);
+                break;
+            case TOK_OP:
+                fprintf (out, "OP  %s\n", op_name (tok.value.op));
+                break;
+            case TOK_EOF:
+                fprintf (out, "EOF\n");
+                break;
+            default:
+                fprintf (out, "?\n");
+        }
+    }
+}

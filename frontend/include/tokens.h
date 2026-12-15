@@ -1,0 +1,80 @@
+#ifndef _LEXER_H_
+#define _LEXER_H_
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <assert.h>
+
+#define MAX_VAR_NAME_LEN   16
+#define MAX_VARS           64
+#define INIT_TOKENS_CAP    64
+
+enum token_type_t {
+    TOK_NUM,
+    TOK_VAR,
+    TOK_OP,
+    TOK_EOF
+};
+
+enum op_t {
+    OP_ADD,
+    OP_SUB,
+    OP_MUL,
+    OP_DIV,
+    OP_POW,
+    OP_ASSIGN,
+    OP_LPAREN,
+    OP_RPAREN
+};
+
+struct variable_t {
+    char   name[MAX_VAR_NAME_LEN];
+    double value;
+};
+
+struct token_t {
+    token_type_t type;
+    union {
+        double num;
+        int    var_idx;
+        op_t   op;
+    } value;
+    int start;
+};
+
+struct token_stream_t {
+    token_t* data;
+    size_t   size;
+    size_t   capacity;
+    size_t   pos;
+
+    variable_t vars[MAX_VARS];
+    size_t     var_count;
+};
+
+void        token_stream_init  (token_stream_t* stream);
+void        token_stream_push  (token_stream_t* stream, token_t tok);
+void        token_stream_free  (token_stream_t* stream);
+
+int variable_lookup (token_stream_t* stream, const char* name);
+int variable_add (token_stream_t* stream, const char* name);
+void lexer_error (const char* source, int position);
+
+token_t make_number (double val, int position);
+token_t make_variable (int var_idx, int position);
+token_t make_operation (op_t op, int position);
+token_t make_eof (int position);
+
+void skip_whitespace (const char* source, int* position);
+token_t read_number (const char* source, int* position);
+token_t read_variable (const char* source, int* position, token_stream_t* stream);
+token_t read_symbol (const char* source, int* position);
+
+void        tokenize           (const char* source, token_stream_t* stream);
+
+const char* op_name            (op_t op);
+void        token_stream_dump  (const token_stream_t* stream, FILE* out);
+
+#endif
