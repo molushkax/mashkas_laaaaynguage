@@ -19,7 +19,8 @@ enum ast_node_type_t {
     AST_RETURN,
     AST_MAIN,
     AST_PRINT,
-    AST_KIRDIK
+    AST_KIRDIK,
+    AST_HVAT
 };
 
 struct ast_node_t {

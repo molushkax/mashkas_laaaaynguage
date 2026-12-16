@@ -241,6 +241,11 @@ void ast_dump_node (const ast_node_t* node, const token_stream_t* stream,
             shape = "octagon";
             color = "\"#ff6666\"";
             break;
+        case AST_HVAT:
+            type_str = "hvat";
+            shape = "ellipse";
+            color = "\"#66ccff\"";
+            break;
         default: break;
     }
 

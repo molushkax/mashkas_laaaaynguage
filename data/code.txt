@@ -1,19 +1,64 @@
 main
-    azbuka plusminus 1;
-    babushka plusminus 4;
-    car plusminus 46;
+    a plusminus hvat;
+    bra plusminus hvat;
+    cadabra plusminus hvat;
 
-    discra plusminus babushka ^ 2 - 4 * azbuka * car;
+    solve_square (a, bra, cadabra);
+craft
 
-    chem_dalshe_v_les_if (discra nedosol 0) navoz
+shaman_solve_square_vstanem (a, bra, cadabra) navoz
+    chem_huzhe_kod_segfault_segfault_if (a v_samiy_raz 0) navoz
+        solve_line_equ (bra, cadabra);
+
+        otvali;
+    zavoz
+
+    chem_hz_chto_pisat_if (bra v_samiy_raz 0) navoz
+        solve_uncomp_square (a, cadabra);
+
+        otvali;
+    zavoz
+
+    else navoz
+        solve_comp_square (a, bra, cadabra);
+
+        otvali;
+    zavoz
+zavoz
+
+shaman_solve_line_equ_vstanem (bra, cadabra) navoz
+    xz plusminus -cadabra / bra;
+    slay (xz);
+
+    otvali;
+zavoz
+
+shaman_solve_uncomp_square_vstanem (a, cadabra) navoz
+    chem_gushche_les_if (cadabra peresol 0) navoz
         kirdik;
     zavoz
 
     else navoz
-        perviy_koren plusminus ( - babushka + (discra) ^ 0.5 ) / ( 2 * azbuka );
-        vtoroy_koren plusminus ( - babushka - (discra) ^ 0.5 ) / ( 2 * azbuka );
-    zavoz
+        xz_1 plusminus (-cadabra / a) ^ 0.5;
+        xz_2 plusminus - xz_1;
+        slay (xz_1);
+        slay (xz_2);
 
-    slay (perviy_koren);
-    slay (vtoroy_koren);
-craft
+        otvali;
+    zavoz
+zavoz
+
+shaman_solve_comp_square_vstanem (a, bra, cadabra) navoz
+    discran plusminus disco (a, bra, cadabra);
+
+    xz_1 plusminus (-bra + discran ^ 0.5) / (2 * a);
+    xz_2 plusminus (-bra - discran ^ 0.5) / (2 * a);
+    slay (xz_1);
+    slay (xz_2);
+
+    otvali;
+zavoz
+
+shaman_disco_vstanem (a, bra, cadabra) navoz
+    otvali bra ^ 2 - 4 * a * cadabra;
+zavoz

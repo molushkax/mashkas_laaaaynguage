@@ -9,10 +9,6 @@ char* read_whole_file (const char* path) {
     fseek (file, 0, SEEK_END);
     size_t file_size = ftell (file);
     fseek (file, 0, SEEK_SET);
-    if (file_size < 0) {
-        fclose (file);
-        return NULL;
-    }
 
     char* buffer = (char*)calloc ((size_t)file_size + 1, sizeof (char));
     if (buffer == NULL) {
@@ -309,6 +305,7 @@ const char* op_name (op_t op) {
         case OP_EQ:     return "v_samiy_raz";
         case OP_NE:     return "ne_v_tot_posol";
         case OP_KIRDIK: return "kirdik";
+        case OP_HVAT:   return "hvat";
         default:        return "?";
     }
 }

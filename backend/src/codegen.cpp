@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <assert.h>
+#include <stdbool.h>
 
 void emit_expression (codegen_context_t* context, const ast_node_t* node) { // для выражений генератор
     assert (context != NULL);
@@ -18,6 +19,11 @@ void emit_expression (codegen_context_t* context, const ast_node_t* node) { // �
             break;
         }
 
+        case AST_HVAT: {
+            emit_command_no_args (context, "IN");
+            break;
+        }
+
         case AST_VAR: {
             int ram_address = context->variable_ram_addresses[node->value.var_index];
             emit_command_with_number (context, "PUSHM", ram_address);
@@ -30,7 +36,7 @@ void emit_expression (codegen_context_t* context, const ast_node_t* node) { // �
             ast_node_t* right_node = ast_get_child (node, 1);
 
             if (operation == OP_SUB && left_node != NULL && left_node->type == AST_NUM &&
-                left_node->value.num == 0 && right_node != NULL && right_node->type == AST_NUM) {
+                equal_double (left_node->value.num, 0) && right_node != NULL && right_node->type == AST_NUM) {
                 emit_push_number (context, -right_node->value.num);
                 break;
             }
@@ -49,7 +55,7 @@ void emit_expression (codegen_context_t* context, const ast_node_t* node) { // �
 
                     if (numerator != NULL && numerator->type == AST_NUM &&
                         denominator != NULL && denominator->type == AST_NUM &&
-                        numerator->value.num == 1 && denominator->value.num == 2) {
+                        equal_double (numerator->value.num, 1) && equal_double (denominator->value.num, 2)) {
                         is_square_root_case = 1;
                     }
                 }
@@ -61,7 +67,7 @@ void emit_expression (codegen_context_t* context, const ast_node_t* node) { // �
                 }
 
                 if (right_node != NULL && right_node->type == AST_NUM &&
-                    right_node->value.num > 0 && right_node->value.num == (int)right_node->value.num) {
+                    right_node->value.num > 0 && equal_double (right_node->value.num, (int)right_node->value.num)) {
                     int exponent = (int)right_node->value.num;
 
                     if (exponent == 1) {
@@ -115,6 +121,20 @@ void emit_expression (codegen_context_t* context, const ast_node_t* node) { // �
                 default:
                     fprintf (stderr, "Codegen: unsupported arithmetic operation\n");
             }
+            break;
+        }
+
+        case AST_CALL: {
+            const char* function_name = context->token_stream->vars[node->value.var_index].name;
+
+            for (ast_node_t* argument = node->first_child; argument != NULL; argument = argument->next_sibling) {
+                emit_expression (context, argument);
+            }
+
+            char function_label[128] = {};
+            snprintf (function_label, sizeof (function_label), "func_%s", function_name);
+
+            emit_command_with_label (context, "CALL", function_label);
             break;
         }
 
@@ -275,6 +295,72 @@ void emit_kirdik_statement (codegen_context_t* context, const ast_node_t* node) 
     emit_command_no_args (context, "HLT");
 }
 
+void emit_return_statement (codegen_context_t* context, const ast_node_t* node) {
+    assert (context != NULL);
+    assert (node != NULL);
+
+    if (!context->in_function) {
+        fprintf (stderr, "Codegen: return outside of function\n");
+        return;
+    }
+
+    ast_node_t* expression_node = ast_get_child (node, 0);
+
+    if (expression_node != NULL) {
+        emit_expression (context, expression_node);
+    }
+
+    else {
+        emit_push_number (context, 0);
+    }
+
+    emit_command_no_args (context, "RET");
+}
+
+void emit_function_declaration (codegen_context_t* context, const ast_node_t* node) {
+    assert (context != NULL);
+    assert (node != NULL);
+
+    const char* function_name = context->token_stream->vars[node->value.var_index].name;
+
+    char function_label[128] = {};
+    snprintf (function_label, sizeof (function_label), "func_%s", function_name);
+
+    emit_label (context, function_label);
+
+    ast_node_t* parameters[32] = {};
+    int parameter_count = 0;
+    ast_node_t* body_node = NULL;
+
+    for (ast_node_t* child = node->first_child; child != NULL; child = child->next_sibling) {
+        if (child->type == AST_PARAM && parameter_count < 32) {
+            parameters[parameter_count++] = child;
+        }
+
+        else if (child->type == AST_BLOCK) {
+            body_node = child;
+        }
+    }
+
+    //в обратном порядке снимаем
+    for (int i = parameter_count - 1; i >= 0; i--) {
+        int ram_address = context->variable_ram_addresses[parameters[i]->value.var_index];
+        emit_command_with_number (context, "POPM", ram_address);
+    }
+
+    int was_inside_function = context->in_function;
+    context->in_function = 1;
+
+    if (body_node != NULL) {
+        emit_block_statement (context, body_node);
+    }
+
+    emit_push_number (context, 0);
+    emit_command_no_args (context, "RET");
+
+    context->in_function = was_inside_function;
+}
+
 void emit_expression_statement (codegen_context_t* context, const ast_node_t* node) {
     assert (context != NULL);
     assert (node != NULL);
@@ -301,13 +387,10 @@ void emit_statement (codegen_context_t* context, const ast_node_t* node) {
         case AST_WHILE:  emit_while_statement (context, node); break;
         case AST_BLOCK:  emit_block_statement (context, node); break;
         case AST_ASSIGN: emit_assignment (context, node); break;
-        case AST_PRINT: emit_print_statement (context, node); break;
+        case AST_PRINT:  emit_print_statement (context, node); break;
         case AST_EXPR_STATEMENT: emit_expression_statement (context, node); break;
-        case AST_MAIN:               emit_main_block (context, node); break;
-        case AST_RETURN: {
-            fprintf (stderr, "Codegen: return are not supported in random place\n");
-            break;
-        }
+        case AST_MAIN:   emit_main_block (context, node); break;
+        case AST_RETURN: emit_return_statement (context, node); break;
         case AST_KIRDIK: emit_kirdik_statement (context, node); break;
         default: {
             fprintf (stderr, "Codegen: unexpected statement node type %d\n", node->type);
@@ -348,12 +431,10 @@ int generate_program (const ast_node_t* program_root, const token_stream_t* toke
     fprintf (output_file, "; generated by mashka's codegen\n\n");
 
     for (ast_node_t* child  =program_root->first_child; child != NULL; child = child->next_sibling) {
+        if (child->type == AST_FUNCTION) continue;
+
         if (child->type == AST_MAIN) {
             emit_main_block (&context, child);
-        }
-
-        else if (child->type == AST_FUNCTION) {
-            fprintf (stderr, "Codegen: functions are not supported\n");
         }
 
         else {
@@ -363,7 +444,18 @@ int generate_program (const ast_node_t* program_root, const token_stream_t* toke
 
     emit_command_no_args (&context, "HLT");
 
+    for (ast_node_t* child  =program_root->first_child; child != NULL; child = child->next_sibling) {
+        if (child->type == AST_FUNCTION) {
+            emit_function_declaration (&context, child);
+        }
+    }
+
     fclose (output_file);
 
     return 0;
+}
+
+bool equal_double (double a, double b) {
+    if (fabs (a - b) < 0.0000001) return true;
+    return false;
 }

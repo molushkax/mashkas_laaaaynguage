@@ -1,3 +1,7 @@
+---------------------- GRAMMAR -------------------------
+
+========================proga===========================
+
 grammar ::= top_level_item* EOF
 top_level_item ::= function_definition | main_block | statement
 
@@ -5,33 +9,58 @@ main_block ::= 'main' statement* 'craft'
 
 function_definition ::= shaman_word '(' parameter_list? ')' block
 shaman_word ::= 'shaman_' identifier '_vstanem'
-parameter_list ::= identifier ( ',' identifier )*
+parameter_list ::= identifier (',' identifier)*
+
+=======================operatori=========================
 
 statement_list ::= statement*
 statement ::= if_statement | while_statement | block | assignment_statement |
-              expression_statement | return_statement | print_statement
+              expression_statement | return_statement | print_statement | kirdik_statement
 
 if_statement ::= chem_if_word '(' expression ')' block ( 'else' block )?
-chem_if_word ::= 'chem_' ( letter | digit | '_' )* '_if'
+chem_if_word ::= 'chem_' (letter | digit | '_')* '_if'
 
 while_statement ::= kruti_word '(' expression ')' block
-kruti_word ::= 'kruti_' ( letter | digit | '_' )* '_baraban'
+kruti_word ::= 'kruti_' (letter | digit | '_')* '_baraban'
 
 block ::= 'navoz' statement_list 'zavoz'
+
+====================prisvaivaniya=========================
 
 assignment_statement ::= identifier 'plusminus' expression ';'
 expression_statement ::= expression ';'
 
-print_statement ::= 'slay' '(' expression ')' ';'
+=====================vivod/vihod==========================
 
-expression ::= term ( ( '+' | '-' ) term )*
-term ::= unary_expression ( ( '*' | '/' ) unary_expression )*
+print_statement ::= 'slay' '(' expression ')' ';'
+return_statement ::= 'otvali' expression? ';'
+kirdik_statement ::= 'kirdik' ';'
+
+======================virazheniya=========================
+
+expression ::= comparison
+comparison ::= additive (cmp_op additive)*
+cmp_op ::= 'nedosol' | 'peresol' | 'nedosol_ladno' |
+           'peresol_ladno' | 'v_samiy_raz' | 'ne_v_tot_posol
+
+======================ariphmetica=========================
+
+additive ::= term (('+' | '-') term)*
+term ::= unary_expression (('*' | '/') unary_expression)*
 unary_expression ::= '-' unary_expression | '+' unary_expression | power_expression
-power_expression ::= primary_expression ( '^' unary_expression )?
+power_expression ::= primary_expression ('^' unary_expression)?
+
+=========================atomi============================
+
 primary_expression ::= number | function_call | identifier | '(' expression ')'
 function_call ::= identifier '(' argument_list? ')'
+argument_list ::= expression (',' expression)*
 
-identifier ::= ( letter | '_' ) ( letter | digit | '_' )*
+==========================base============================
+
+identifier ::= (letter | '_') (letter | digit | '_')*
 number ::= digit+ ( '.' digit+ )?
 letter ::= 'A'-'Z' | 'a'-'z'
 digit  ::= '0'-'9'
+
+------------------------ FINAL ----------------------------

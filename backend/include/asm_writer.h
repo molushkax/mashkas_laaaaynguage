@@ -9,6 +9,7 @@ struct codegen_context_t {
     const token_stream_t* token_stream;
     int variable_ram_addresses[512];
     size_t next_label_number;
+    int in_function;
 };
 
 void emit_label (codegen_context_t* context, const char* label_name);

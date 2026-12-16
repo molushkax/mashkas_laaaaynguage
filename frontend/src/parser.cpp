@@ -186,7 +186,11 @@ ast_node_t* parse_return_statement (token_stream_t* stream) {
     expect_op (stream, OP_RETURN);
 
     ast_node_t* return_node = ast_make_node (AST_RETURN);
-    ast_add_child (return_node, parse_expression (stream));
+
+    if (!is_op (peek (stream), OP_SEMI)) {
+        ast_add_child (return_node, parse_expression (stream));
+    }
+
     expect_op (stream, OP_SEMI);
 
     return return_node;
@@ -384,6 +388,11 @@ ast_node_t* parse_atom (token_stream_t* stream) {
         }
 
         return ast_make_var (tok.value.var_index);
+    }
+
+    if (is_op (tok, OP_HVAT)) {
+        consume (stream);
+        return ast_make_node (AST_HVAT);
     }
 
     parser_error (stream);
