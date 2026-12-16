@@ -19,6 +19,8 @@ ast_node_t* parse_return_statement (token_stream_t* stream);
 ast_node_t* parse_print_statement (token_stream_t* stream);
 ast_node_t* parse_block        (token_stream_t* stream);
 ast_node_t* parse_assignment_statement (token_stream_t* stream);
+ast_node_t* parse_comparison (token_stream_t* stream);
+ast_node_t* parse_additive   (token_stream_t* stream);
 ast_node_t* parse_expression_statement (token_stream_t* stream);
 ast_node_t* parse_expression (token_stream_t* stream);
 ast_node_t* parse_term       (token_stream_t* stream);

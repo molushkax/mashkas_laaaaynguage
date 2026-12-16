@@ -71,7 +71,7 @@ void emit_expression (codegen_context_t* context, const ast_node_t* node) { // �
 
                     emit_expression (context, left_node);
 
-                    for (int i = 0; i < exponent; i++) {
+                    for (int i = 1; i < exponent; i++) {
                         emit_expression (context, left_node);
                         emit_command_no_args (context, "MUL");
                     }
@@ -122,4 +122,240 @@ void emit_expression (codegen_context_t* context, const ast_node_t* node) { // �
             fprintf (stderr, "Codegen: unexpected expression node type %d\n", node->type);
         }
     }
+}
+
+void emit_if_statement (codegen_context_t* context, const ast_node_t* node) {
+    assert (context != NULL);
+    assert (node != NULL);
+
+    ast_node_t* condition_node = ast_get_child (node, 0);
+    ast_node_t* then_branch_node = ast_get_child (node, 1);
+    ast_node_t* else_branch_node = ast_get_child (node, 2);
+
+    if (condition_node == NULL || then_branch_node == NULL) {
+        fprintf (stderr, "Codegen: strange if\n");
+        return;
+    }
+
+    char else_label[32] = {};
+    generate_label_name (context, else_label);
+
+    int condition_is_simple_comparison = (condition_node->type == AST_OP &&
+                                          is_comparison_operation (condition_node->value.op));
+
+    if (condition_is_simple_comparison) {
+        ast_node_t* comparison_left  = ast_get_child (condition_node, 0);
+        ast_node_t* comparison_right = ast_get_child (condition_node, 1);
+
+        emit_expression (context, comparison_left);
+        emit_expression (context, comparison_right);
+        emit_command_with_label (context, get_inverse_comparison_jump (condition_node->value.op),
+                                 else_label);
+        emit_block_statement    (context, then_branch_node);
+    }
+
+    else {
+        emit_expression          (context, condition_node);
+        emit_command_with_number (context, "PUSH", 0);
+        emit_command_with_label  (context, "JE", else_label);
+        emit_block_statement     (context, then_branch_node);
+    }
+
+    if (else_branch_node != NULL) {
+        char end_label[32] = {};
+
+        generate_label_name     (context, end_label);
+        emit_command_with_label (context, "JMP", end_label);
+        emit_label              (context, else_label);
+        emit_statement          (context, else_branch_node);
+        emit_label              (context, end_label);
+    }
+
+    else {
+        emit_label (context, else_label);
+    }
+}
+
+void emit_while_statement (codegen_context_t* context, const ast_node_t* node) {
+    assert (context != NULL);
+    assert (node != NULL);
+
+    ast_node_t* condition_node = ast_get_child (node, 0);
+    ast_node_t* body_node      = ast_get_child (node, 1);
+
+    if (condition_node == NULL || body_node == NULL) {
+        fprintf (stderr, "Codegen: strange while\n");
+        return;
+    }
+
+    char loop_start_label[32] = {};
+    char loop_end_label[32]   = {};
+
+    generate_label_name (context, loop_start_label);
+    generate_label_name (context, loop_end_label);
+
+    emit_label (context, loop_start_label);
+
+    int condition_is_simple_comparison = (condition_node->type == AST_OP &&
+                                          is_comparison_operation (condition_node->value.op));
+
+    if (condition_is_simple_comparison) {
+        ast_node_t* comparison_left  = ast_get_child (condition_node, 0);
+        ast_node_t* comparison_right = ast_get_child (condition_node, 1);
+
+        emit_expression (context, comparison_left);
+        emit_expression (context, comparison_right);
+        emit_command_with_label (context, get_inverse_comparison_jump (condition_node->value.op),
+                                 loop_end_label);
+    }
+
+    else {
+        emit_expression (context, condition_node);
+        emit_command_with_number (context, "PUSH", 0);
+        emit_command_with_label (context, "JE", loop_end_label);
+    }
+
+    emit_block_statement (context, body_node);
+    emit_command_with_label (context, "JMP", loop_start_label);
+    emit_label (context, loop_end_label);
+}
+
+void emit_block_statement (codegen_context_t* context, const ast_node_t* node) {
+    assert (context != NULL);
+    if (node == NULL) return;
+
+    if (node->type == AST_BLOCK) {
+        for (ast_node_t* child = node->first_child; child != NULL; child = child->next_sibling) {
+            emit_statement (context, child);
+        }
+    }
+
+    else {
+        emit_statement (context, node);
+    }
+}
+
+void emit_assignment (codegen_context_t* context, const ast_node_t* node) {
+    assert (context != NULL);
+    assert (node != NULL);
+
+    ast_node_t* variable_node   = ast_get_child (node, 0);
+    ast_node_t* expression_node = ast_get_child (node, 1);
+
+    if (variable_node == NULL || expression_node == NULL) {
+        fprintf (stderr, "Codegen: assignment is strange\n");
+        return;
+    }
+
+    int ram_address = context->variable_ram_addresses[variable_node->value.var_index];
+
+    emit_expression (context, expression_node);
+    emit_command_with_number (context, "POPM", ram_address);
+}
+
+void emit_print_statement (codegen_context_t* context, const ast_node_t* node) {
+    assert (context != NULL);
+    assert (node != NULL);
+
+    ast_node_t* expression_node = ast_get_child (node, 0);
+
+    if (expression_node == NULL) {
+        fprintf (stderr, "Codegen: strange print\n");
+        return;
+    }
+
+    emit_expression (context, expression_node);
+    emit_command_no_args (context, "OUT");
+}
+
+void emit_expression_statement (codegen_context_t* context, const ast_node_t* node) {
+    assert (context != NULL);
+    assert (node != NULL);
+
+    ast_node_t* expression_node = ast_get_child (node, 0);
+    if (expression_node == NULL) return;
+
+    if (expression_node->type == AST_ASSIGN) {
+        emit_assignment (context, expression_node);
+        return;
+    }
+
+    emit_expression (context, expression_node);
+
+    emit_command_with_number (context, "POP", 1); // выкидываем результат в 1 регистр
+}
+
+void emit_statement (codegen_context_t* context, const ast_node_t* node) {
+    assert (context != NULL);
+    if (node == NULL) return;
+
+    switch (node->type) {
+        case AST_IF:    emit_if_statement (context, node); break;
+        case AST_WHILE: emit_while_statement (context, node); break;
+        case AST_BLOCK: emit_block_statement (context, node); break;
+        case AST_ASSIGN: emit_assignment (context, node); break;
+        case AST_PRINT: emit_print_statement (context, node); break;
+        case AST_EXPR_STATEMENT: emit_expression_statement (context, node); break;
+        case AST_MAIN:               emit_main_block (context, node); break;
+        case AST_RETURN: {
+            fprintf (stderr, "Codegen: return are not supported in random place\n");
+            break;
+        }
+        default: {
+            fprintf (stderr, "Codegen: unexpected statement node type %d\n", node->type);
+        }
+    }
+}
+
+void emit_main_block (codegen_context_t* context, const ast_node_t* node) {
+    assert (context != NULL);
+    assert (node != NULL);
+
+    for (ast_node_t* child = node->first_child; child != NULL; child = child->next_sibling) {
+        emit_statement (context, child);
+    }
+}
+
+int generate_program (const ast_node_t* program_root, const token_stream_t* token_stream,
+                      const char* output_path) {
+    assert (program_root != NULL);
+    assert (token_stream != NULL);
+    assert (output_path != NULL);
+
+    FILE* output_file = fopen (output_path, "w");
+    if (output_file == NULL) {
+        fprintf (stderr, "Codegen: cannot open output file\n");
+        return -1;
+    }
+
+    codegen_context_t context = {};
+    context.output_file = output_file;
+    context.token_stream = token_stream;
+    context.next_label_number = 0;
+
+    for (size_t variable_index = 0; variable_index < token_stream->var_count; variable_index++) {
+        context.variable_ram_addresses[variable_index] = (int)(16 + variable_index); // тип первые для принт и дро
+    }
+
+    fprintf (output_file, "; generated by codegen\n\n");
+
+    for (ast_node_t* child  =program_root->first_child; child != NULL; child = child->next_sibling) {
+        if (child->type == AST_MAIN) {
+            emit_main_block (&context, child);
+        }
+
+        else if (child->type == AST_FUNCTION) {
+            fprintf (stderr, "Codegen: functions are not supported\n");
+        }
+
+        else {
+            emit_statement (&context, child);
+        }
+    }
+
+    emit_command_no_args (&context, "HLT");
+
+    fclose (output_file);
+
+    return 0;
 }

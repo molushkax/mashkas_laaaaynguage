@@ -1,5 +1,33 @@
 #include "../include/tokens.h"
 
+char* read_whole_file (const char* path) {
+    assert (path != NULL);
+
+    FILE* file = fopen (path, "rb");
+    if (file == NULL) return NULL;
+
+    fseek (file, 0, SEEK_END);
+    size_t file_size = ftell (file);
+    fseek (file, 0, SEEK_SET);
+    if (file_size < 0) {
+        fclose (file);
+        return NULL;
+    }
+
+    char* buffer = (char*)calloc ((size_t)file_size + 1, sizeof (char));
+    if (buffer == NULL) {
+        fclose (file);
+        return NULL;
+    }
+
+    size_t bytes_read = fread (buffer, 1, (size_t)file_size, file);
+    buffer[bytes_read] = '\0';
+
+    fclose (file);
+
+    return buffer;
+}
+
 void token_stream_init (token_stream_t* stream) {
     assert (stream != NULL);
 

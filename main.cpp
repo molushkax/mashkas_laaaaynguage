@@ -1,6 +1,7 @@
 #include "frontend/include/tokens.h"
 #include "frontend/include/parser.h"
 #include "frontend/include/ast.h"
+#include "backend/include/codegen.h"
 
 //TODO на завтра)
 //TODO норм расписать грамматику
@@ -13,42 +14,42 @@
 //TODO middle если вдруг остальное успею...
 
 int main () {
-    FILE* in = fopen ("data/code.txt", "r");
-    if (in == NULL) {
-        printf ("Cannot open data/code.txt\n");
+    char* source_text = read_whole_file ("data/code.txt");
+    if (source_text == NULL) {
+        fprintf (stderr, "ERROR: file not found\n");
         return 1;
     }
 
-    fseek (in, 0, SEEK_END);
-    size_t file_size = ftell (in);
-    fseek (in, 0, SEEK_SET);
+    token_stream_t token_stream = {};
+    token_stream_init (&token_stream);
+    tokenize (source_text, &token_stream);
 
-    char* source = (char*)calloc (file_size + 1, sizeof (char));
-    if (source == NULL) {
-        printf ("Error with memory allocation\n");
-        fclose (in);
+    ast_node_t* program_root = parse_program (&token_stream);
+    if (program_root == NULL) {
+        fprintf (stderr, "ERROR: parse failed\n");
+        token_stream_free (&token_stream);
+        free (source_text);
         return 1;
     }
 
-    size_t read_bytes = fread (source, 1, file_size, in);
-    source[read_bytes] = '\0';
-    fclose (in);
+    ast_dump_dot (program_root, &token_stream, "data/ast.dot");
 
-    token_stream_t stream = {};
-    token_stream_init (&stream);
-    tokenize (source, &stream);
+    const char* output_path = "data/code.asm";
 
-    printf ("--- TOKENS ---\n");
-    token_stream_dump (&stream, stdout);
+    int codegen_result = generate_program (program_root, &token_stream, output_path);
+    if (codegen_result != 0) {
+        fprintf (stderr, "ERROR: codegen failed\n");
+        ast_free (program_root);
+        token_stream_free (&token_stream);
+        free (source_text);
+        return 1;
+    }
 
-    stream.pos = 0;
-    ast_node_t* root = parse_program (&stream);
+    printf ("Generated %s\n", output_path);
 
-    ast_dump_dot (root, &stream, "data/ast.dot");
-
-    ast_free (root);
-    token_stream_free (&stream);
-    free (source);
+    ast_free (program_root);
+    token_stream_free (&token_stream);
+    free (source_text);
 
     return 0;
 }

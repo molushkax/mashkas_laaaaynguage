@@ -1,9 +1,9 @@
-shaman_udvoi_vstanem (a) navoz
-    otvali a * 2;
+babushka plusminus 52;
+
+chem_gushche_les_if (babushka nedosol 67) navoz
+    babushka plusminus 67;
 zavoz
 
 main
-    x plusminus 5;
-    slay(x);
-    slay(udvoi(x) + 1);
+    slay (babushka);
 craft

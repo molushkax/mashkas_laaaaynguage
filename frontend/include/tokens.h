@@ -98,9 +98,11 @@ const keyword_entry_t keywords[] = {
 
 const int N_KEYWORDS = sizeof (keywords) / sizeof (keywords[0]);
 
-void        token_stream_init  (token_stream_t* stream);
-void        token_stream_push  (token_stream_t* stream, token_t tok);
-void        token_stream_free  (token_stream_t* stream);
+char* read_whole_file (const char* path);
+
+void token_stream_init (token_stream_t* stream);
+void token_stream_push (token_stream_t* stream, token_t tok);
+void token_stream_free (token_stream_t* stream);
 
 int variable_lookup (token_stream_t* stream, const char* name);
 int variable_add    (token_stream_t* stream, const char* name);

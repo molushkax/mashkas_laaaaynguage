@@ -246,6 +246,29 @@ ast_node_t* parse_expression_statement (token_stream_t* stream) {
 ast_node_t* parse_expression (token_stream_t* stream) {
     assert (stream != NULL);
 
+    return parse_comparison (stream);
+}
+
+ast_node_t* parse_comparison (token_stream_t* stream) {
+    assert (stream != NULL);
+
+    ast_node_t* left = parse_additive (stream);
+
+    while (peek (stream).type == TOK_OP &&
+           (peek (stream).value.op == OP_LT || peek (stream).value.op == OP_GT ||
+            peek (stream).value.op == OP_LE || peek (stream).value.op == OP_GE ||
+            peek (stream).value.op == OP_EQ || peek (stream).value.op == OP_NE)) {
+        op_t op = consume (stream).value.op;
+        ast_node_t* right = parse_additive (stream);
+        left = ast_make_binary_operation (op, left, right);
+    }
+
+    return left;
+}
+
+ast_node_t* parse_additive (token_stream_t* stream) {
+    assert (stream != NULL);
+
     ast_node_t* left = parse_term (stream);
 
     while (peek (stream).type == TOK_OP &&
