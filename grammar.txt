@@ -8,7 +8,8 @@ shaman_word ::= 'shaman_' identifier '_vstanem'
 parameter_list ::= identifier ( ',' identifier )*
 
 statement_list ::= statement*
-statement ::= if_statement | while_statement | block | assignment_statement | expression_statement | return_statement
+statement ::= if_statement | while_statement | block | assignment_statement |
+              expression_statement | return_statement | print_statement
 
 if_statement ::= chem_if_word '(' expression ')' block ( 'else' block )?
 chem_if_word ::= 'chem_' ( letter | digit | '_' )* '_if'
@@ -20,6 +21,8 @@ block ::= 'navoz' statement_list 'zavoz'
 
 assignment_statement ::= identifier 'plusminus' expression ';'
 expression_statement ::= expression ';'
+
+print_statement ::= 'slay' '(' expression ')' ';'
 
 expression ::= term ( ( '+' | '-' ) term )*
 term ::= unary_expression ( ( '*' | '/' ) unary_expression )*

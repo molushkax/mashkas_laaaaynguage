@@ -274,6 +274,7 @@ const char* op_name (op_t op) {
         case OP_RETURN: return "otvali";
         case OP_MAIN:   return "main";
         case OP_ENDMAIN: return "craft";
+        case OP_PRINT:  return "slay";
         default:        return "?";
     }
 }

@@ -17,7 +17,8 @@ enum ast_node_type_t {
     AST_PARAM,
     AST_CALL,
     AST_RETURN,
-    AST_MAIN
+    AST_MAIN,
+    AST_PRINT
 };
 
 struct ast_node_t {

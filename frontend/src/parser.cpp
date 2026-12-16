@@ -71,6 +71,10 @@ ast_node_t* parse_statement (token_stream_t* stream) {
         return parse_return_statement (stream);
     }
 
+    if (is_op (tok, OP_PRINT)) {
+        return parse_print_statement (stream);
+    }
+
     if (is_op (tok, OP_LBRACE)) {
         return parse_block (stream);
     }
@@ -182,6 +186,21 @@ ast_node_t* parse_return_statement (token_stream_t* stream) {
     expect_op (stream, OP_SEMI);
 
     return return_node;
+}
+
+ast_node_t* parse_print_statement (token_stream_t* stream) {
+    assert (stream != NULL);
+
+    expect_op (stream, OP_PRINT);
+
+    ast_node_t* print_node = ast_make_node (AST_PRINT);
+
+    expect_op (stream, OP_LPAREN);
+    ast_add_child (print_node, parse_expression (stream));
+    expect_op (stream, OP_RPAREN);
+    expect_op (stream, OP_SEMI);
+
+    return print_node;
 }
 
 ast_node_t* parse_block (token_stream_t* stream) {

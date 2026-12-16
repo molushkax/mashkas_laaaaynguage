@@ -1,32 +1,9 @@
+shaman_udvoi_vstanem (a) navoz
+    otvali a * 2;
+zavoz
+
 main
-    dolbaeb (x, 1);
-    x plusminus 0;
+    x plusminus 5;
+    slay(x);
+    slay(udvoi(x) + 1);
 craft
-
-chem_crashe_kod_segfault_segfault_if (x - 5) navoz
-    x plusminus x + 1;
-    chem_gushche_les_if (x ^ 2) navoz
-        y plusminus 10;
-    zavoz
-    else navoz
-        y plusminus 20;
-    zavoz
-zavoz
-
-else navoz
-    x plusminus 0;
-zavoz
-
-chem_huge_code_if (x + 3) navoz
-    babushka plusminus 52;
-zavoz
-
-shaman_dolbaeb_vstanem (x, babushka) navoz
-    otvali x + 1;
-zavoz
-
-kruti_poka_ne_ustanesh_baraban (x - 1) navoz
-    x plusminus x - 1;
-    dolbaeb (x, 1);
-zavoz
-

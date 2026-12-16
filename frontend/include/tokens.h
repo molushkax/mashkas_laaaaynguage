@@ -38,7 +38,8 @@ enum op_t {
     OP_COMMA,
     OP_RETURN,
     OP_MAIN,
-    OP_ENDMAIN
+    OP_ENDMAIN,
+    OP_PRINT
 };
 
 struct variable_t {
@@ -78,7 +79,8 @@ const keyword_entry_t keywords[] = {
     {"zavoz",  OP_RBRACE},
     {"otvali", OP_RETURN},
     {"main",   OP_MAIN},
-    {"craft",  OP_ENDMAIN}
+    {"craft",  OP_ENDMAIN},
+    {"slay",   OP_PRINT}
 };
 
 const int N_KEYWORDS = sizeof (keywords) / sizeof (keywords[0]);
