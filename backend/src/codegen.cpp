@@ -268,6 +268,13 @@ void emit_print_statement (codegen_context_t* context, const ast_node_t* node) {
     emit_command_no_args (context, "OUT");
 }
 
+void emit_kirdik_statement (codegen_context_t* context, const ast_node_t* node) {
+    assert (context != NULL);
+    assert (node != NULL);
+
+    emit_command_no_args (context, "HLT");
+}
+
 void emit_expression_statement (codegen_context_t* context, const ast_node_t* node) {
     assert (context != NULL);
     assert (node != NULL);
@@ -282,7 +289,7 @@ void emit_expression_statement (codegen_context_t* context, const ast_node_t* no
 
     emit_expression (context, expression_node);
 
-    emit_command_with_number (context, "POP", 1); // выкидываем результат в 1 регистр
+    emit_command_with_number (context, "POP", 1);
 }
 
 void emit_statement (codegen_context_t* context, const ast_node_t* node) {
@@ -290,9 +297,9 @@ void emit_statement (codegen_context_t* context, const ast_node_t* node) {
     if (node == NULL) return;
 
     switch (node->type) {
-        case AST_IF:    emit_if_statement (context, node); break;
-        case AST_WHILE: emit_while_statement (context, node); break;
-        case AST_BLOCK: emit_block_statement (context, node); break;
+        case AST_IF:     emit_if_statement (context, node); break;
+        case AST_WHILE:  emit_while_statement (context, node); break;
+        case AST_BLOCK:  emit_block_statement (context, node); break;
         case AST_ASSIGN: emit_assignment (context, node); break;
         case AST_PRINT: emit_print_statement (context, node); break;
         case AST_EXPR_STATEMENT: emit_expression_statement (context, node); break;
@@ -301,6 +308,7 @@ void emit_statement (codegen_context_t* context, const ast_node_t* node) {
             fprintf (stderr, "Codegen: return are not supported in random place\n");
             break;
         }
+        case AST_KIRDIK: emit_kirdik_statement (context, node); break;
         default: {
             fprintf (stderr, "Codegen: unexpected statement node type %d\n", node->type);
         }

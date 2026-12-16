@@ -236,6 +236,11 @@ void ast_dump_node (const ast_node_t* node, const token_stream_t* stream,
             shape = "ellipse";
             color = "\"#d4e842\"";
             break;
+        case AST_KIRDIK:
+            type_str = "kirdik";
+            shape = "octagon";
+            color = "\"#ff6666\"";
+            break;
         default: break;
     }
 

@@ -45,7 +45,8 @@ enum op_t {
     OP_LE, // <=
     OP_GE, // >=
     OP_EQ, // ==
-    OP_NE  // !=
+    OP_NE, // !=
+    OP_KIRDIK
 };
 
 struct variable_t {
@@ -87,6 +88,7 @@ const keyword_entry_t keywords[] = {
     {"main",   OP_MAIN},
     {"craft",  OP_ENDMAIN},
     {"slay",   OP_PRINT},
+    {"kirdik", OP_KIRDIK},
 
     {"nedosol", OP_LT},
     {"peresol", OP_GT},

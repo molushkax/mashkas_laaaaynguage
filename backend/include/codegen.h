@@ -9,6 +9,7 @@ void emit_while_statement (codegen_context_t* context, const ast_node_t* node);
 void emit_block_statement (codegen_context_t* context, const ast_node_t* node);
 void emit_assignment (codegen_context_t* context, const ast_node_t* node);
 void emit_print_statement (codegen_context_t* context, const ast_node_t* node);
+void emit_kirdik_statement (codegen_context_t* context, const ast_node_t* node);
 void emit_expression_statement (codegen_context_t* context, const ast_node_t* node);
 void emit_statement (codegen_context_t* context, const ast_node_t* node);
 void emit_main_block (codegen_context_t* context, const ast_node_t* node);

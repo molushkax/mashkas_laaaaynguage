@@ -308,6 +308,7 @@ const char* op_name (op_t op) {
         case OP_GE:     return "peresol_ladno";
         case OP_EQ:     return "v_samiy_raz";
         case OP_NE:     return "ne_v_tot_posol";
+        case OP_KIRDIK: return "kirdik";
         default:        return "?";
     }
 }

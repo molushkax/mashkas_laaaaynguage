@@ -1,12 +1,18 @@
 main
     azbuka plusminus 1;
-    babushka plusminus 5;
-    car plusminus -6;
+    babushka plusminus 4;
+    car plusminus 46;
 
-    discriminant plusminus babushka ^ 2 - 4 * azbuka * car;
+    discra plusminus babushka ^ 2 - 4 * azbuka * car;
 
-    perviy_koren plusminus ( - babushka + (discriminant) ^ 0.5 ) / ( 2 * azbuka );
-    vtoroy_koren plusminus ( - babushka - (discriminant) ^ 0.5 ) / ( 2 * azbuka );
+    chem_dalshe_v_les_if (discra nedosol 0) navoz
+        kirdik;
+    zavoz
+
+    else navoz
+        perviy_koren plusminus ( - babushka + (discra) ^ 0.5 ) / ( 2 * azbuka );
+        vtoroy_koren plusminus ( - babushka - (discra) ^ 0.5 ) / ( 2 * azbuka );
+    zavoz
 
     slay (perviy_koren);
     slay (vtoroy_koren);
