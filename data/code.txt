@@ -1,9 +1,13 @@
-babushka plusminus 52;
-
-chem_gushche_les_if (babushka nedosol 67) navoz
-    babushka plusminus 67;
-zavoz
-
 main
-    slay (babushka);
+    azbuka plusminus 1;
+    babushka plusminus 5;
+    car plusminus -6;
+
+    discriminant plusminus babushka ^ 2 - 4 * azbuka * car;
+
+    perviy_koren plusminus ( - babushka + (discriminant) ^ 0.5 ) / ( 2 * azbuka );
+    vtoroy_koren plusminus ( - babushka - (discriminant) ^ 0.5 ) / ( 2 * azbuka );
+
+    slay (perviy_koren);
+    slay (vtoroy_koren);
 craft
