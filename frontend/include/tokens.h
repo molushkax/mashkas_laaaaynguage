@@ -39,7 +39,13 @@ enum op_t {
     OP_RETURN,
     OP_MAIN,
     OP_ENDMAIN,
-    OP_PRINT
+    OP_PRINT,
+    OP_LT, // <
+    OP_GT, // >
+    OP_LE, // <=
+    OP_GE, // >=
+    OP_EQ, // ==
+    OP_NE  // !=
 };
 
 struct variable_t {
@@ -80,7 +86,14 @@ const keyword_entry_t keywords[] = {
     {"otvali", OP_RETURN},
     {"main",   OP_MAIN},
     {"craft",  OP_ENDMAIN},
-    {"slay",   OP_PRINT}
+    {"slay",   OP_PRINT},
+
+    {"nedosol", OP_LT},
+    {"peresol", OP_GT},
+    {"nedosol_ladno", OP_LE},
+    {"peresol_ladno", OP_GE},
+    {"v_samiy_raz",   OP_EQ},
+    {"ne_v_tot_posol", OP_NE}
 };
 
 const int N_KEYWORDS = sizeof (keywords) / sizeof (keywords[0]);

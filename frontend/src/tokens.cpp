@@ -220,7 +220,6 @@ token_t read_symbol (const char* source, int* position) {
         case '*': return make_operation (OP_MUL,    start);
         case '/': return make_operation (OP_DIV,    start);
         case '^': return make_operation (OP_POW,    start);
-        case '=': return make_operation (OP_ASSIGN, start);
         case '(': return make_operation (OP_LPAREN, start);
         case ')': return make_operation (OP_RPAREN, start);
         case ';': return make_operation (OP_SEMI,   start);
@@ -275,6 +274,12 @@ const char* op_name (op_t op) {
         case OP_MAIN:   return "main";
         case OP_ENDMAIN: return "craft";
         case OP_PRINT:  return "slay";
+        case OP_LT:     return "nedosol";
+        case OP_GT:     return "peresol";
+        case OP_LE:     return "nedosol_ladno";
+        case OP_GE:     return "peresol_ladno";
+        case OP_EQ:     return "v_samiy_raz";
+        case OP_NE:     return "ne_v_tot_posol";
         default:        return "?";
     }
 }
