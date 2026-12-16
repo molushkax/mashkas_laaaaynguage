@@ -16,7 +16,8 @@ enum ast_node_type_t {
     AST_FUNCTION,
     AST_PARAM,
     AST_CALL,
-    AST_RETURN
+    AST_RETURN,
+    AST_MAIN
 };
 
 struct ast_node_t {

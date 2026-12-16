@@ -1,13 +1,20 @@
-grammar ::= statement_list EOF
-statement_list ::= statement*
+grammar ::= top_level_item* EOF
+top_level_item ::= function_definition | main_block | statement
 
-statement ::= if_statement | block | assignment_statement | expression_statement
+main_block ::= 'main' statement* 'craft'
+
+function_definition ::= shaman_word '(' parameter_list? ')' block
+shaman_word ::= 'shaman_' identifier '_vstanem'
+parameter_list ::= identifier ( ',' identifier )*
+
+statement_list ::= statement*
+statement ::= if_statement | while_statement | block | assignment_statement | expression_statement | return_statement
 
 if_statement ::= chem_if_word '(' expression ')' block ( 'else' block )?
 chem_if_word ::= 'chem_' ( letter | digit | '_' )* '_if'
 
-while_statement ::= kruti_word '(' expression ')' block ;
-kruti_word ::= 'kruti_' ( letter | digit | '_' )* '_baraban' ;
+while_statement ::= kruti_word '(' expression ')' block
+kruti_word ::= 'kruti_' ( letter | digit | '_' )* '_baraban'
 
 block ::= 'navoz' statement_list 'zavoz'
 
@@ -18,7 +25,8 @@ expression ::= term ( ( '+' | '-' ) term )*
 term ::= unary_expression ( ( '*' | '/' ) unary_expression )*
 unary_expression ::= '-' unary_expression | '+' unary_expression | power_expression
 power_expression ::= primary_expression ( '^' unary_expression )?
-primary_expression ::= number | identifier | '(' expression ')'
+primary_expression ::= number | function_call | identifier | '(' expression ')'
+function_call ::= identifier '(' argument_list? ')'
 
 identifier ::= ( letter | '_' ) ( letter | digit | '_' )*
 number ::= digit+ ( '.' digit+ )?

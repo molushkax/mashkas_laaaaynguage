@@ -1,4 +1,7 @@
-x plusminus 5;
+main
+    dolbaeb (x, 1);
+    x plusminus 0;
+craft
 
 chem_crashe_kod_segfault_segfault_if (x - 5) navoz
     x plusminus x + 1;
@@ -17,8 +20,6 @@ zavoz
 chem_huge_code_if (x + 3) navoz
     babushka plusminus 52;
 zavoz
-
-babushka plusminus 42;
 
 shaman_dolbaeb_vstanem (x, babushka) navoz
     otvali x + 1;

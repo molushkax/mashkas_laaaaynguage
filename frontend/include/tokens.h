@@ -36,7 +36,9 @@ enum op_t {
     OP_ELSE,
     OP_WHILE,
     OP_COMMA,
-    OP_RETURN
+    OP_RETURN,
+    OP_MAIN,
+    OP_ENDMAIN
 };
 
 struct variable_t {
@@ -70,11 +72,13 @@ struct keyword_entry_t {
 };
 
 const keyword_entry_t keywords[] = {
-    {"else", OP_ELSE},
+    {"else",   OP_ELSE},
     {"plusminus", OP_ASSIGN},
-    {"navoz", OP_LBRACE},
-    {"zavoz", OP_RBRACE},
-    {"otvali", OP_RETURN}
+    {"navoz",  OP_LBRACE},
+    {"zavoz",  OP_RBRACE},
+    {"otvali", OP_RETURN},
+    {"main",   OP_MAIN},
+    {"craft",  OP_ENDMAIN}
 };
 
 const int N_KEYWORDS = sizeof (keywords) / sizeof (keywords[0]);

@@ -38,7 +38,13 @@ ast_node_t* parse_program (token_stream_t* stream) {
     ast_node_t* program_node = ast_make_node (AST_PROGRAM);
 
     while (peek (stream).type != TOK_EOF) {
-        ast_add_child (program_node, parse_statement (stream));
+        if (is_op (peek (stream), OP_MAIN)) {
+            ast_add_child (program_node, parse_main_program (stream));
+        }
+
+        else {
+            ast_add_child (program_node, parse_statement (stream));
+        }
     }
 
     return program_node;
@@ -77,6 +83,22 @@ ast_node_t* parse_statement (token_stream_t* stream) {
     }
 
     return parse_expression_statement (stream);
+}
+
+ast_node_t* parse_main_program (token_stream_t* stream) {
+    assert (stream != NULL);
+
+    expect_op (stream, OP_MAIN);
+
+    ast_node_t* main_node = ast_make_node (AST_MAIN);
+
+    while (peek (stream).type != TOK_EOF && !is_op (peek (stream), OP_ENDMAIN)) {
+        ast_add_child (main_node, parse_statement (stream));
+    }
+
+    expect_op (stream, OP_ENDMAIN);
+
+    return main_node;
 }
 
 ast_node_t* parse_if_statement (token_stream_t* stream) {
