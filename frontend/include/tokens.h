@@ -53,6 +53,7 @@ enum op_t {
 struct variable_t {
     char   name[MAX_VAR_NAME_LEN];
     double value;
+    int    scope;
 };
 
 struct token_t {
@@ -73,6 +74,10 @@ struct token_stream_t {
 
     variable_t vars[MAX_VARS];
     size_t     var_count;
+
+    int current_function;
+    int scope_counter;
+    int body_depth;       // положение. -1 - не в функции, 0 - на уровне параметров, > 0 - в самой функции
 };
 
 struct keyword_entry_t {
@@ -108,9 +113,10 @@ void token_stream_init (token_stream_t* stream);
 void token_stream_push (token_stream_t* stream, token_t tok);
 void token_stream_free (token_stream_t* stream);
 
-int variable_lookup (token_stream_t* stream, const char* name);
-int variable_add    (token_stream_t* stream, const char* name);
-void lexer_error    (const char* source, int position);
+int variable_get_scope (const token_stream_t* stream, int var_index);
+int find_in_scope    (token_stream_t* s, int scope, const char* name);
+int declare_in_scope (token_stream_t* s, int scope, const char* name);
+void lexer_error     (const char* source, int position);
 
 token_t make_number    (double val, int position);
 token_t make_variable  (int var_idx, int position);

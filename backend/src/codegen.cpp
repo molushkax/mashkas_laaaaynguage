@@ -314,12 +314,53 @@ void emit_return_statement (codegen_context_t* context, const ast_node_t* node) 
         emit_push_number (context, 0);
     }
 
-    emit_command_no_args (context, "RET");
+    if (context->current_epilogue_label != NULL) {
+        emit_command_with_label (context, "JMP", context->current_epilogue_label);
+    }
+
+    else emit_command_no_args (context, "RET");
+}
+
+void collect_local_vars (const ast_node_t* node, const token_stream_t* stream, int* result,
+                         int* count, int max_count) {
+    assert (stream != NULL);
+    assert (result != NULL);
+    assert (count != NULL);
+
+    if (node == NULL) return;
+
+    if (node->type == AST_VAR) {
+        int index = node->value.var_index;
+        int scope = variable_get_scope (stream, index);
+
+        if (scope > 0) {
+            int found = 0;
+
+            for (int i = 0; i < *count; i++) {
+                if (result[i] == index) {
+                    found = 1;
+                    break;
+                }
+            }
+
+            if (!found && *count < max_count) {
+                result[(*count)++] = index;
+            }
+        }
+    }
+
+    for (ast_node_t* child = node->first_child; child != NULL; child = child->next_sibling) {
+        collect_local_vars (child, stream, result, count, max_count);
+    }
 }
 
 void emit_function_declaration (codegen_context_t* context, const ast_node_t* node) {
     assert (context != NULL);
     assert (node != NULL);
+
+    int temp_arg_base = 400;
+    int temp_ret_slot = 432; //до 32 параметров
+    int max_locals = 64;
 
     const char* function_name = context->token_stream->vars[node->value.var_index].name;
 
@@ -342,11 +383,53 @@ void emit_function_declaration (codegen_context_t* context, const ast_node_t* no
         }
     }
 
-    //в обратном порядке снимаем
-    for (int i = parameter_count - 1; i >= 0; i--) {
-        int ram_address = context->variable_ram_addresses[parameters[i]->value.var_index];
-        emit_command_with_number (context, "POPM", ram_address);
+    int all_locals[max_locals] = {};
+    int all_locals_count = 0;
+
+    for (int i = 0; i < parameter_count; i++) {
+        int index = parameters[i]->value.var_index;
+        int found = 0;
+
+        for (int j = 0; j < all_locals_count; j++) {
+            if (all_locals[j] == index) {
+                found = 1;
+                break;
+            }
+        }
+
+        if (!found && all_locals_count < max_locals) {
+            all_locals[all_locals_count++] = index;
+        }
     }
+
+    if (body_node != NULL) {
+        collect_local_vars (body_node, context->token_stream, all_locals,
+                             &all_locals_count, max_locals);
+    }
+
+    //со стека во временные места
+    for (int i = parameter_count - 1; i >= 0; i--) {
+        emit_command_with_number (context, "POPM", temp_arg_base + i);
+    }
+
+    //сохраняем старье в стек
+    for (int i = 0; i < all_locals_count; i++) {
+        int ram = context->variable_ram_addresses[all_locals[i]];
+        emit_command_with_number (context, "PUSHM", ram);
+    }
+
+    //новые из временных в рам
+    for (int i = 0; i < parameter_count; i++) {
+        int ram = context->variable_ram_addresses[parameters[i]->value.var_index];
+        emit_command_with_number (context, "PUSHM", temp_arg_base + i);
+        emit_command_with_number (context, "POPM", ram);
+    }
+
+    char epilogue_label[32] = {};
+    generate_label_name (context, epilogue_label);
+
+    const char* prev_epilogue = context->current_epilogue_label;
+    context->current_epilogue_label = epilogue_label;
 
     int was_inside_function = context->in_function;
     context->in_function = 1;
@@ -356,8 +439,21 @@ void emit_function_declaration (codegen_context_t* context, const ast_node_t* no
     }
 
     emit_push_number (context, 0);
+    emit_label (context, epilogue_label);
+    emit_command_with_number (context, "POPM", temp_ret_slot);
+
+    //восстанавливаем старые значения в обратном порядке
+    for (int i = all_locals_count - 1; i >= 0; i--) {
+        int ram = context->variable_ram_addresses[all_locals[i]];
+        emit_command_with_number (context, "POPM", ram);
+    }
+
+    //обратно к истокам - результат на стек
+    emit_command_with_number (context, "PUSHM", temp_ret_slot);
+
     emit_command_no_args (context, "RET");
 
+    context->current_epilogue_label = prev_epilogue;
     context->in_function = was_inside_function;
 }
 

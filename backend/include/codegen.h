@@ -11,6 +11,7 @@ void emit_assignment (codegen_context_t* context, const ast_node_t* node);
 void emit_print_statement (codegen_context_t* context, const ast_node_t* node);
 void emit_kirdik_statement (codegen_context_t* context, const ast_node_t* node);
 void emit_return_statement (codegen_context_t* context, const ast_node_t* node);
+void collect_local_vars (const ast_node_t* node, const token_stream_t* stream, int* result, int* count, int max_count);
 void emit_function_declaration (codegen_context_t* context, const ast_node_t* node);
 void emit_expression_statement (codegen_context_t* context, const ast_node_t* node);
 void emit_statement (codegen_context_t* context, const ast_node_t* node);

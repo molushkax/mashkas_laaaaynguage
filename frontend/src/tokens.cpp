@@ -32,6 +32,9 @@ void token_stream_init (token_stream_t* stream) {
     stream->capacity = INIT_TOKENS_CAP;
     stream->pos = 0;
     stream->var_count = 0;
+    stream->current_function = 0;
+    stream->scope_counter = 1;
+    stream->body_depth = -1;
 }
 
 void token_stream_push (token_stream_t* stream, token_t tok) {
@@ -57,33 +60,43 @@ void token_stream_free (token_stream_t* stream) {
     stream->var_count = 0;
 }
 
-int variable_lookup (token_stream_t* stream, const char* name) {
+int variable_get_scope (const token_stream_t* stream, int var_index) {
     assert (stream != NULL);
+
+    if (var_index < 0 || (size_t)var_index >= stream->var_count) return -1;
+
+    return stream->vars[var_index].scope;
+}
+
+int find_in_scope (token_stream_t* s, int scope, const char* name) {
+    assert (s != NULL);
     assert (name != NULL);
 
-    for (size_t i = 0; i < stream->var_count; i++) {
-        if (strcmp (stream->vars[i].name, name) == 0) return (int)i;
+    for (size_t i = 0; i < s->var_count; i++) {
+        if (s->vars[i].scope == scope && strcmp (s->vars[i].name, name) == 0) {
+            return (int)i;
+        }
     }
 
     return -1;
 }
 
-int variable_add (token_stream_t* stream, const char* name) {
-    assert (stream != NULL);
+int declare_in_scope (token_stream_t* s, int scope, const char* name) {
+    assert (s != NULL);
     assert (name != NULL);
 
-    if (stream->var_count >= MAX_VARS) {
+    if (s->var_count >= MAX_VARS) {
         printf ("Too many variables, maximum is %d\n", MAX_VARS);
-        abort ();
+        abort();
     }
 
-    int index = (int)stream->var_count++;
+    int i = (int)s->var_count++;
+    strncpy (s->vars[i].name, name, MAX_VAR_NAME_LEN - 1);
+    s->vars[i].name[MAX_VAR_NAME_LEN - 1] = '\0';
+    s->vars[i].value = 0;
+    s->vars[i].scope = scope;
 
-    strncpy (stream->vars[index].name, name, MAX_VAR_NAME_LEN - 1);
-    stream->vars[index].name[MAX_VAR_NAME_LEN - 1] = '\0';
-    stream->vars[index].value = 0;
-
-    return index;
+    return i;
 }
 
 void lexer_error (const char* source, int position) {
@@ -188,7 +201,33 @@ token_t read_variable (const char* source, int* position, token_stream_t* stream
 
     for (int i = 0; i < N_KEYWORDS; i++) {
         if (strcmp (name, keywords[i].name) == 0) {
-            return make_operation (keywords[i].operation, start);
+            op_t op = keywords[i].operation;
+
+            if (op == OP_MAIN) {
+                stream->current_function = stream->scope_counter++;
+                stream->body_depth = -1;
+            }
+
+            else if (op == OP_ENDMAIN) {
+                stream->current_function = 0;
+                stream->body_depth = -1;
+            }
+
+            else if (op == OP_LBRACE) {
+                if (stream->body_depth >= 0) stream->body_depth++;
+            }
+
+            else if (op == OP_RBRACE) {
+                if (stream->body_depth > 0) {
+                    stream->body_depth--;
+                    if (stream->body_depth == 0) {
+                        stream->current_function = 0;
+                        stream->body_depth = -1;
+                    }
+                }
+            }
+
+            return make_operation (op, start);
         }
     }
 
@@ -197,7 +236,7 @@ token_t read_variable (const char* source, int* position, token_stream_t* stream
 
     if (has_chem_prefix && has_if_suffix) return make_operation (OP_IF, start);
 
-    int has_kruti_prefix = (strncmp (name, "kruti_", 6) == 0);\
+    int has_kruti_prefix = (strncmp (name, "kruti_", 6) == 0);
     int has_baraban_suffix = (len >= 13) && (strcmp (name + len - 8, "_baraban") == 0);
 
     if (has_kruti_prefix && has_baraban_suffix) return make_operation (OP_WHILE, start);
@@ -215,8 +254,11 @@ token_t read_variable (const char* source, int* position, token_stream_t* stream
         memcpy (func_name, name + 7, func_name_len);
         func_name[func_name_len] = '\0';
 
-        int func_index = variable_lookup (stream, func_name);
-        if (func_index < 0) func_index = variable_add (stream, func_name);
+        int func_index = find_in_scope (stream, 0, func_name);
+        if (func_index < 0) func_index = declare_in_scope (stream, 0, func_name);
+
+        stream->current_function = stream->scope_counter++;
+        stream->body_depth = 0;
 
         token_t tok = {};
         tok.type = TOK_FUNC_DECL;
@@ -225,8 +267,20 @@ token_t read_variable (const char* source, int* position, token_stream_t* stream
         return tok;
     }
 
-    int index = variable_lookup (stream, name);
-    if (index < 0) index = variable_add (stream, name);
+    int is_param = (stream->body_depth == 0 && stream->current_function > 0);
+
+    int index = -1000;
+
+    if (is_param) {
+        index = find_in_scope (stream, stream->current_function, name);
+        if (index < 0) index = declare_in_scope (stream, stream->current_function, name);
+    }
+
+    else {
+        index = find_in_scope (stream, stream->current_function, name);
+        if (index < 0 && stream->current_function != 0) index = find_in_scope (stream, 0, name);
+        if (index < 0) index = declare_in_scope (stream, stream->current_function, name);
+    }
 
     return make_variable (index, start);
 }

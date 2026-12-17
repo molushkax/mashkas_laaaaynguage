@@ -41,7 +41,7 @@ kirdik_statement ::= 'kirdik' ';'
 expression ::= comparison
 comparison ::= additive (cmp_op additive)*
 cmp_op ::= 'nedosol' | 'peresol' | 'nedosol_ladno' |
-           'peresol_ladno' | 'v_samiy_raz' | 'ne_v_tot_posol
+           'peresol_ladno' | 'v_samiy_raz' | 'ne_v_tot_posol'
 
 ======================ariphmetica=========================
 
@@ -63,4 +63,4 @@ number ::= digit+ ( '.' digit+ )?
 letter ::= 'A'-'Z' | 'a'-'z'
 digit  ::= '0'-'9'
 
------------------------- FINAL ----------------------------
+------------------------- FINAL ---------------------------

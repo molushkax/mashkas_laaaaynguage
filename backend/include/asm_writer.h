@@ -10,6 +10,7 @@ struct codegen_context_t {
     int variable_ram_addresses[512];
     size_t next_label_number;
     int in_function;
+    const char* current_epilogue_label;
 };
 
 void emit_label (codegen_context_t* context, const char* label_name);

@@ -1,19 +1,18 @@
 #include "frontend/include/tokens.h"
 #include "frontend/include/parser.h"
 #include "frontend/include/ast.h"
+#include "middlend/include/optimize.h"
 #include "backend/include/codegen.h"
 
-//TODO на завтра)
-//TODO норм расписать грамматику
+//TODO все еще на завтра)
 //TODO трига
 //TODO комментарии
-//TODO квадратку
 //TODO рекурсию, фибоначчи на ней ваще хз скок займет
 //TODO readme maybe docs
 //TODO middle если вдруг остальное успею...
 
 int main () {
-    char* source_text = read_whole_file ("data/code.txt");
+    char* source_text = read_whole_file ("data/code4.txt");
     if (source_text == NULL) {
         fprintf (stderr, "ERROR: file not found\n");
         return 1;
@@ -32,6 +31,10 @@ int main () {
     }
 
     ast_dump_dot (program_root, &token_stream, "data/ast.dot");
+
+    program_root = optimize (program_root);
+
+    ast_dump_dot (program_root, &token_stream, "data/ast_optimize.dot");
 
     const char* output_path = "data/code.asm";
 

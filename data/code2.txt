@@ -1,0 +1,7 @@
+main
+    x plusminus 5;
+    kruti_xz_chto_baraban (x peresol 0) navoz
+        slay (x);
+        x plusminus x - 1;
+    zavoz
+craft
