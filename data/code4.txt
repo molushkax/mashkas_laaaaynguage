@@ -1,3 +1,6 @@
+main
+    slay (factorial (8));
+craft
 
 shaman_fibonachi_vstanem (x, n) navoz
     kruti_blya_baraban (x peresol 1) navoz
@@ -20,6 +23,3 @@ shaman_factorial_vstanem (x) navoz
     zavoz
 zavoz
 
-main
-    slay (factorial (5));
-craft
