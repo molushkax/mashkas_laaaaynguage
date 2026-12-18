@@ -4,15 +4,8 @@
 #include "middlend/include/optimize.h"
 #include "backend/include/codegen.h"
 
-//TODO все еще на завтра)
-//TODO трига
-//TODO комментарии
-//TODO рекурсию, фибоначчи на ней ваще хз скок займет
-//TODO readme maybe docs
-//TODO middle если вдруг остальное успею...
-
 int main () {
-    char* source_text = read_whole_file ("data/code4.txt");
+    char* source_text = read_whole_file ("data/factorial.txt");
     if (source_text == NULL) {
         fprintf (stderr, "ERROR: file not found\n");
         return 1;

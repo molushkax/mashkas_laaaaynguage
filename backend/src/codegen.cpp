@@ -358,8 +358,8 @@ void emit_function_declaration (codegen_context_t* context, const ast_node_t* no
     assert (context != NULL);
     assert (node != NULL);
 
-    int temp_arg_base = 400;
-    int temp_ret_slot = 432; //до 32 параметров
+    int temp_arg_base = 100;
+    int temp_ret_slot = 132;
     int max_locals = 64;
 
     const char* function_name = context->token_stream->vars[node->value.var_index].name;
@@ -531,10 +531,6 @@ int generate_program (const ast_node_t* program_root, const token_stream_t* toke
 
         if (child->type == AST_MAIN) {
             emit_main_block (&context, child);
-        }
-
-        else {
-            emit_statement (&context, child);
         }
     }
 

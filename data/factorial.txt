@@ -1,0 +1,15 @@
+main
+    n plusminus hvat;
+    slay (factorial (n));
+craft
+
+shaman_factorial_vstanem (x) navoz
+    chem_kruche_les_if (x v_samiy_raz 1) navoz
+        otvali 1;
+    zavoz
+
+    else navoz
+        otvali x * factorial (x - 1);
+    zavoz
+zavoz
+

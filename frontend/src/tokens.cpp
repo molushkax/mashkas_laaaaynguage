@@ -317,6 +317,15 @@ void tokenize (const char* source, token_stream_t* stream) {
     skip_whitespace (source, &position);
 
     while (source[position] != '\0') {
+        int marker_len = comment_marker_length (source, position);
+
+        if (marker_len > 0) {
+            position += marker_len;
+            while (source[position] != '\0' && source[position] != '\n') position++;
+            skip_whitespace (source, &position);
+            continue;
+        }
+
         int c = (unsigned char)source[position];
         token_t tok;
 
@@ -393,4 +402,22 @@ void token_stream_dump (const token_stream_t* stream, FILE* out) {
                 fprintf (out, "?\n");
         }
     }
+}
+
+int comment_marker_length (const char* source, int pos) {
+    assert (source != NULL);
+
+    if (strncmp (source + pos, "ne", 2) != 0) return 0;
+    int p = pos + 2;
+
+    if (isalnum ((unsigned char)source[p]) || source[p] == '_') return 0;
+
+    while (source[p] == ' ' || source[p] == '\t') p++;
+
+    if (strncmp (source + p, "podglyadivai", 12) != 0) return 0;
+    p += 12;
+
+    if (isalnum ((unsigned char)source[p]) || source[p] == '_') return 0;
+
+    return p - pos;
 }

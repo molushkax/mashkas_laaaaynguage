@@ -1,0 +1,8 @@
+slay (1);
+
+main
+    ne podglyadivai slay (2);
+    slay (3); ne podglyadivai slay (4);
+craft
+
+slay (5);

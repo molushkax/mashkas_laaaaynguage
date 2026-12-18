@@ -131,5 +131,6 @@ token_t read_symbol   (const char* source, int* position);
 void        tokenize           (const char* source, token_stream_t* stream);
 const char* op_name            (op_t op);
 void        token_stream_dump  (const token_stream_t* stream, FILE* out);
+int      comment_marker_length (const char* source, int pos);
 
 #endif

@@ -1,0 +1,14 @@
+main
+    x plusminus hvat;
+    slay (fib (x));
+craft
+
+shaman_fib_vstanem (n) navoz
+    chem_dalshe_vlez_if (n nedosol 2) navoz
+        otvali n;
+    zavoz
+
+    else navoz
+        otvali fib (n - 1) + fib (n - 2);
+    zavoz
+zavoz
